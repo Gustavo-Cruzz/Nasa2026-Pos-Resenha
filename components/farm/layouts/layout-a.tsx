@@ -55,7 +55,7 @@ function MiniLine({ insight, noData }: { insight: FarmInsight; noData: string })
 const isGuestUsername = (username: string) => username.startsWith('guest-');
 
 export function LayoutA(props: FarmLayoutProps) {
-  const { locale } = useLocale();
+  const { locale, copy } = useLocale();
   const en = locale === 'en';
   const { farm, point, climate, map, onOpenComparison, onSignOut } = props;
   const insights = useFarmInsights({ farm, point, climate });
@@ -83,14 +83,11 @@ export function LayoutA(props: FarmLayoutProps) {
       <ChatAvatar size={56} />
       <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border-2 border-lime-300/60 bg-slate-900/80 p-4 sm:p-5">
         <div data-readable>
-          <p className="text-lg font-semibold leading-snug text-slate-50">{en
-            ? "This is your farm overview. The map shows weather context and a perimeter you can explore or adjust; it does not verify your property boundary. The cards below summarize available rain, planting-season and soil information, including gaps."
-            : "Esta é a visão geral da sua fazenda. O mapa mostra o contexto do clima e um perímetro que você pode explorar ou ajustar; ele não confirma os limites da propriedade. Os cartões abaixo resumem as informações disponíveis sobre chuva, época de plantio e solo, incluindo lacunas."}</p>
+          <p className="text-lg font-semibold leading-snug text-slate-50">{copy.farmPanel.intro}</p>
           <p className="mt-2 text-sm leading-relaxed text-slate-200">{en ? 'Today' : 'Hoje'}: {insights.headline}</p>
-          <p className="mt-3 text-base font-semibold text-lime-100">{en ? 'Compare scenarios and inspect their evidence in the analysis.' : 'Compare os cenários e consulte as evidências na análise.'}</p>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <Button className="min-h-12 bg-lime-300 px-5 text-base font-bold text-slate-950 hover:bg-lime-200" onClick={onOpenComparison} type="button">{en ? 'See detailed analysis' : 'Ver análise detalhada'}<ArrowRight aria-hidden="true" className="ml-2" size={18} /></Button>
+          <Button className="min-h-12 bg-lime-300 px-5 text-base font-bold text-slate-950 hover:bg-lime-200" onClick={onOpenComparison} type="button">{copy.farmPanel.primary}<ArrowRight aria-hidden="true" className="ml-2" size={18} /></Button>
           <JoaoReaderButton targetId="farm-page" />
         </div>
       </div>
@@ -98,18 +95,23 @@ export function LayoutA(props: FarmLayoutProps) {
 
     <div className="w-full">{map}</div>
 
-    {ensoActive ? <section aria-labelledby="la-news" data-readable className="rounded-2xl border-2 border-amber-300/70 bg-amber-300/10 p-4 sm:p-5" role="note">
+    <section aria-labelledby="la-now" className="grid gap-3">
+      <div><h2 className="text-lg font-bold" id="la-now">{copy.farmPanel.nowTitle}</h2><p className="text-sm text-slate-300">{copy.farmPanel.nowNote}</p></div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <InsightCard icon={<CloudRain size={20} />} id="la-rain" insight={insights.rain7} noData={noData} secondary={<MiniLine insight={insights.now} noData={noData} />} spark />
+        {ensoActive ? <section aria-labelledby="la-news" data-readable className="rounded-2xl border-2 border-amber-300/70 bg-amber-300/10 p-4 sm:p-5" role="note">
       <p className="inline-flex items-center gap-2 rounded-full bg-amber-300 px-3 py-1 text-xs font-bold uppercase tracking-wide text-slate-950"><Megaphone aria-hidden="true" size={14} />{en ? 'Important news' : 'Notícia importante'}</p>
-      <h2 className="mt-2 text-xl font-bold" id="la-news">{ensoActive.phase === 'el_nino' ? (en ? 'El Niño is active now' : 'O El Niño está ativo agora') : (en ? 'La Niña is active now' : 'A La Niña está ativa agora')}{enso.value ? <span className="font-semibold text-amber-100"> · {enso.value}</span> : null}</h2>
+      <h3 className="mt-2 text-xl font-bold" id="la-news">{ensoActive.phase === 'el_nino' ? (en ? 'El Niño is active now' : 'O El Niño está ativo agora') : (en ? 'La Niña is active now' : 'A La Niña está ativa agora')}{enso.value ? <span className="font-semibold text-amber-100"> · {enso.value}</span> : null}</h3>
       <p className="mt-2 text-slate-100">{enso.joao}</p>
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-300"><span>{en ? 'Evidence' : 'Evidência'}: {enso.detail}</span><a className="inline-flex items-center gap-1 font-semibold text-amber-100 underline underline-offset-4" href={ensoActive.sourceUrl} rel="noreferrer" target="_blank">{en ? 'NOAA source' : 'Fonte NOAA'}<ExternalLink aria-hidden="true" size={13} /></a></p>
       <p className="mt-2 text-xs text-slate-400">{en ? 'A global ocean signal: it shifts the odds of rain in some regions, it does not decide the weather on your farm.' : 'É um sinal global do oceano: muda as chances de chuva em algumas regiões, não decide o tempo na sua fazenda.'}</p>
     </section> : null}
+      </div>
+    </section>
 
-    <section aria-labelledby="layout-a-cards" className="grid gap-4">
-      <h2 className="sr-only" id="layout-a-cards">{en ? 'The essentials of your farm' : 'O essencial da sua fazenda'}</h2>
-      <div className="grid gap-4 md:grid-cols-3">
-        <InsightCard icon={<CloudRain size={20} />} id="la-rain" insight={insights.rain7} noData={noData} secondary={<MiniLine insight={insights.now} noData={noData} />} spark />
+    <section aria-labelledby="layout-a-cards" className="grid gap-3">
+      <div><h2 className="text-lg font-bold" id="layout-a-cards">{copy.farmPanel.historyTitle}</h2><p className="text-sm text-slate-300" data-readable>{copy.farmPanel.historyNote}</p></div>
+      <div className="grid gap-4 md:grid-cols-2">
         <InsightCard icon={<CalendarRange size={20} />} id="la-season" insight={insights.season} noData={noData} secondary={<MiniLine insight={insights.dryspell} noData={noData} />} />
         <InsightCard icon={<Mountain size={20} />} id="la-soil" insight={insights.rotation} noData={noData} secondary={<MiniLine insight={insights.soil} noData={noData} />} />
       </div>
@@ -132,8 +134,5 @@ export function LayoutA(props: FarmLayoutProps) {
 
     {ensoActive ? null : <p className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 self-start text-sm text-slate-200"><Globe2 aria-hidden="true" className="shrink-0 text-sky-300" size={16} />{enso.loading ? <span aria-hidden="true" className="inline-block h-4 w-40 animate-pulse rounded bg-slate-800" /> : <span className="rounded-full border border-slate-600 bg-slate-900/70 px-3 py-1"><span className="font-semibold">{enso.title}:</span> {enso.value ?? noData}{enso.detail ? ` · ${enso.detail}` : ''}</span>}</p>}
 
-    <p className="text-sm text-slate-200">{en ? 'Want more detail?' : 'Quer mais detalhe?'} <button className="min-h-11 font-semibold text-lime-200 underline underline-offset-4 hover:text-lime-100" onClick={onOpenComparison} type="button">{en ? 'Open the detailed analysis in Compare' : 'Abrir a análise detalhada no Comparar'}</button></p>
-
-    <p className="text-sm text-slate-300" data-readable>{en ? 'NASA climate for the place, not a measurement of your field.' : 'Clima da NASA para o lugar, não medição do seu talhão.'}</p>
   </div>;
 }

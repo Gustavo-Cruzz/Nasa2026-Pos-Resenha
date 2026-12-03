@@ -18,8 +18,7 @@ test.beforeEach(async ({ page }) => {
 
 test('dictates into João chat in Portuguese and English without auto-sending', async ({ page }) => {
   await page.goto('/chat');
-  await page.getByRole('button', { name: 'Mandar mensagem de áudio' }).click();
-  await expect(page.getByText('Toque no microfone e fale.')).toBeVisible();
+  await expect(page.getByText('Prefere falar? Toque no microfone')).toBeVisible();
   await page.getByRole('button', { name: 'Falar sua resposta' }).click();
   await expect(page.getByLabel('Sua mensagem')).toHaveValue('Rio Verde');
   expect(await page.evaluate(() => (window as unknown as { __recognitionLang: string }).__recognitionLang)).toBe('pt-BR');

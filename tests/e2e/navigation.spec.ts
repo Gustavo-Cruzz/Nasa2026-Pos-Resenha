@@ -10,12 +10,18 @@ async function installDraft(page: Page, futureBaseline?: { cropId: string; confi
 
 const climateOk = { status: 'ok', origin: 'live', climateSummary: { monthly: [{ month: 11, tmeanMedianC: 25, precipMedianMm: 4, validTemperatureDays: 450, validPrecipitationDays: 450 }], plantingMonthPrecipitation: { month: 11, medianTotalMm: 124, validYears: 15, expectedYears: 15, coveragePct: 100 }, historicalPrecipitationByMonth: [{ month: 11, medianTotalMm: 124, validYears: 15, expectedYears: 15, coveragePct: 100 }], waterContext: { month: 11, imergMedianTotalMm: 130, medianRainDays: 12, rootZoneWetnessMedian: 0.64, validImergYears: 15, expectedYears: 15, imergCoveragePct: 100, rootZoneCoveragePct: 100 }, calendarDayContext: { month: 11, day: 14, tmeanMedianC: 25, precipMedianMm: 4, imergPrecipMedianMm: 3.5, rootZoneWetnessMedian: 0.64, validYears: 15, expectedYears: 15 } }, provenance: { sourceUrl: 'https://example.test/nasa', period: { start: '20110101', end: '20251231' }, fetchedAt: '2026-11-12T00:00:00.000Z', coveragePct: { T2M: 100, PRECTOTCORR: 100 }, missingDays: [] }, warnings: [] };
 
+test('opens the Rio Verde example from an empty browser', async ({ page }) => {
+  await page.goto('/results?demo=brasil');
+  await expect(page.getByText('Demonstração Brasil')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('heading', { name: 'Resumo em três linhas' })).toBeVisible();
+});
+
 test('offers one home path: start the farm analysis with João', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Analisar minha fazenda' }).click();
   await expect(page.getByRole('heading', { name: 'Converse com o João sobre sua fazenda' })).toBeVisible();
-  await expect(page.getByText('Sua análise em 4 passos')).toBeVisible();
-  await expect(page.getByText('1/4 · Localização')).toBeVisible();
+  await expect(page.getByText('Sua análise em 5 passos')).toBeVisible();
+  await expect(page.getByText('1/5 · Localização')).toBeVisible();
 });
 
 test('redirects the retired farm-registration route to João', async ({ page }) => {
@@ -67,13 +73,16 @@ test('opens and closes a consistent mobile menu', async ({ page }) => {
   await page.goto('/');
   const menu = page.getByRole('button', { name: 'Menu', exact: true });
   await expect(menu).toBeVisible({ timeout: 30_000 });
-  const exploreLink = page.getByRole('link', { name: 'Explorar', exact: true });
+  const mobileMenu = page.locator('#mobile-menu');
   await expect(async () => {
     await menu.click();
-    await expect(exploreLink).toBeVisible({ timeout: 1_000 });
+    await expect(mobileMenu.getByRole('link', { name: 'Minha fazenda', exact: true })).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 30_000 });
+  // The adjust-plan step lives inside Compare; settings are reachable from the menu.
+  await expect(mobileMenu.getByRole('link', { name: 'Laboratório' })).toHaveCount(0);
+  await expect(mobileMenu.getByRole('link', { name: 'Ajustes', exact: true })).toHaveAttribute('href', '/settings');
   await menu.click();
-  await expect(exploreLink).toBeHidden();
+  await expect(mobileMenu).toHaveCount(0);
 });
 
 test('persists a real English language selection for landing and methodology', async ({ page }) => {
@@ -158,7 +167,7 @@ test('renders the rotation timeline with evidence bands, month cursor, glossary 
   // Clicking a bar opens the scenario card with a link to the laboratory.
   await page.getByRole('button', { name: /^Cenário B: .*Abrir o cartão do cenário/ }).first().click();
   await expect(page.getByRole('tab', { name: 'Cenário', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('link', { name: 'Trocar cultura' })).toHaveAttribute('href', '/lab');
+  await expect(page.getByRole('link', { name: 'Trocar cultura' })).toHaveAttribute('href', '/lab?from=results');
   await expect(page.getByText('Ganha', { exact: true })).toBeVisible();
   await expect(page.getByText('Não sabemos', { exact: true })).toBeVisible();
   // Non-monthly tabs.
@@ -201,10 +210,7 @@ test('edits confirmed baseline through the scenario card link using the keyboard
   await expect(page.getByRole('heading', { name: 'Linha do tempo da fazenda' })).toBeVisible();
   await expect(page.getByLabel('Cultura planejada')).toHaveValue('maize');
   await page.getByLabel('Cultura planejada').selectOption('sunflower');
-  await page.getByRole('button', { name: 'Salvar e ir ao laboratório' }).click();
-  await expect(page.getByRole('heading', { name: 'Laboratório de rotações' })).toBeVisible();
-  await expect(page.getByRole('status').filter({ hasText: 'Rascunho da fazenda salvo' })).toBeVisible();
-  await page.getByRole('link', { name: 'Revisar comparação' }).click();
+  await page.getByRole('button', { name: 'Salvar e ver a comparação' }).click();
   await expect(page.getByRole('heading', { name: 'Comparação de estratégias', level: 1 })).toBeVisible();
   await expect(page.getByRole('main')).toContainText('girassol');
   await expect(page.getByTestId('farm-scene')).toBeVisible();
@@ -216,8 +222,8 @@ test('migrates a V1 draft on the farm timeline and preserves its data at 375px',
   await page.goto('/farm/historico');
   await expect(page.getByRole('heading', { name: 'Linha do tempo da fazenda' })).toBeVisible();
   await expect(page.getByLabel('Início (mês/ano) do evento 1')).toHaveValue('2023-01');
-  await page.getByRole('button', { name: 'Salvar e ir ao laboratório' }).click();
-  await expect(page).toHaveURL(/\/lab/);
+  await page.getByRole('button', { name: 'Salvar e ver a comparação' }).click();
+  await expect(page).toHaveURL(/\/results/);
   const version = await page.evaluate(() => JSON.parse(window.localStorage.getItem('field-shift:draft') ?? '{}').version);
   expect(version).toBe(2);
 });
@@ -225,16 +231,17 @@ test('migrates a V1 draft on the farm timeline and preserves its data at 375px',
 test('edits a laboratory slot by keyboard without inventing a calendar', async ({ page }) => {
   await installDraft(page);
   await page.goto('/lab');
-  await expect(page.getByRole('heading', { name: 'Laboratório de rotações' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ajustar plano', level: 1 })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Voltar para a comparação' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Evidências ·/ })).toBeVisible();
-  await page.getByText('Editar sequência de 4 slots').first().click();
+  await page.getByText('Editar as 4 safras').first().click();
   const choose = page.getByRole('button', { name: 'Trocar cultura' }).nth(1);
   await choose.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog', { name: 'Escolher cultura para slot' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Escolher cultura para esta safra' })).toBeVisible();
   await page.getByRole('button', { name: /feijão-caupi/i }).click();
   await expect(page.locator('.field-slot-updated')).toContainText('feijão-caupi');
-  await expect(page.getByRole('status', { name: 'Efeito da alteração do slot' })).toContainText(/Mudou|permaneceram iguais/);
+  await expect(page.getByRole('status', { name: 'Efeito da alteração na safra' })).toContainText(/Mudou|permaneceram iguais/);
   await page.getByRole('button', { name: 'Ver evidências' }).click();
   const evidence = page.getByRole('dialog', { name: 'Centro de Evidências' });
   await expect(evidence).toBeVisible();
@@ -243,7 +250,7 @@ test('edits a laboratory slot by keyboard without inventing a calendar', async (
   await page.getByRole('button', { name: 'Desfazer' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Última alteração desfeita.' })).toBeVisible();
   await expect(page.locator('.field-slot-updated')).toHaveCount(0);
-  await expect(page.getByLabel('Três cenários do laboratório').getByRole('tabpanel')).toHaveCount(3);
+  await expect(page.getByLabel('Três cenários para ajustar').getByRole('tabpanel')).toHaveCount(3);
 });
 
 test('blocks overlapping timeline dates and allows another crop entry', async ({ page }) => {
@@ -295,11 +302,11 @@ test('keeps the core farm, laboratory, and results flow in English', async ({ pa
   await page.goto('/farm/historico');
   await expect(page.getByRole('heading', { name: 'Farm timeline' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Recent crop history' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save and open laboratory' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save and see the comparison' })).toBeVisible();
   await page.goto('/lab');
-  await expect(page.getByRole('heading', { name: 'Rotation laboratory' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Adjust plan', level: 1 })).toBeVisible();
   await expect(page.getByText('Crops accepted for alternatives')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Review comparison' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Save and return to the comparison' })).toBeVisible();
   await page.goto('/results?mode=advanced');
   await expect(page.getByRole('heading', { name: 'Strategy comparison' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Rotation over the next 2 years, month by month' })).toBeVisible();

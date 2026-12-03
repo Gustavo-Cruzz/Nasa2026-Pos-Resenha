@@ -12,3 +12,13 @@ export function permittedCatalogCrops(profile?: FarmerCropProfile): Crop[] {
 }
 
 export function isBlockedCrop(profile: FarmerCropProfile | undefined, cropId: string | undefined): boolean { return Boolean(cropId && profile?.blockedCropIds.includes(cropId)); }
+
+/**
+ * How much room the declared crops leave for alternatives. With fewer than two botanical families accepted,
+ * B and C cannot differ from A in rotation terms; the UI asks for more accepted crops instead of showing three equal plans.
+ */
+export function alternativesDiversity(profile?: FarmerCropProfile): { cropIds: string[]; families: string[]; limited: boolean } {
+  const permitted = permittedCatalogCrops(profile);
+  const families = [...new Set(permitted.map((crop) => crop.family))];
+  return { cropIds: permitted.map((crop) => crop.id), families, limited: families.length < 2 };
+}

@@ -2,25 +2,22 @@
 
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { saveDraft } from '@/lib/storage';
+import { loadDraft, saveDraft } from '@/lib/storage';
+import { BRAZIL_DEMO_INPUT, BRAZIL_DEMO_LABEL, isBrazilDemoInput } from '@/lib/demo/brazil-demo';
 import { useLocale } from '@/components/locale-provider';
 
-export function DemoBrazilButton({ variant = 'primary' }: { variant?: 'primary' | 'secondary' }) {
+/** Opens the comparison with the Rio Verde example; asks before replacing a producer's own draft in this browser. */
+export function startBrazilDemo(confirmReplace: (message: string) => boolean, message: string): boolean {
+  const existing = loadDraft();
+  if (existing && !isBrazilDemoInput(existing.data) && !confirmReplace(message)) return false;
+  saveDraft(BRAZIL_DEMO_INPUT);
+  try { window.localStorage.setItem('field-shift:atlas-point', JSON.stringify({ ...BRAZIL_DEMO_INPUT.location, label: BRAZIL_DEMO_LABEL })); } catch { /* storage unavailable */ }
+  return true;
+}
+
+export function DemoBrazilButton({ variant = 'primary', label }: { variant?: 'primary' | 'secondary'; label?: string }) {
   const router = useRouter();
   const { copy } = useLocale();
-  const startDemo = () => {
-    saveDraft({
-      location: { latitude: -17.798, longitude: -50.919 },
-      plantingMonth: 10,
-      history: [
-        { cropId: 'soybean', startYearMonth: '2023-10', endYearMonth: '2024-02' },
-        { cropId: 'maize', startYearMonth: '2024-02', endYearMonth: '2024-06' },
-        { cropId: 'soybean', startYearMonth: '2024-10', endYearMonth: '2025-02' },
-      ],
-      priorities: { water: 2, soil: 3, operations: 1 },
-      irrigation: 'unknown',
-    });
-    router.push('/results?demo=brasil');
-  };
-  return <Button type="button" variant={variant} onClick={startDemo}>{copy.demoBrazil}</Button>;
+  const start = () => { if (startBrazilDemo((text) => window.confirm(text), copy.demo.replaceConfirm)) router.push('/results?demo=brasil'); };
+  return <Button type="button" variant={variant} onClick={start}>{label ?? copy.demoBrazil}</Button>;
 }

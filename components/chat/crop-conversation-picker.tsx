@@ -5,15 +5,18 @@ import type { CropPicker } from '@/lib/chat/flow';
 import { categoryById } from '@/lib/chat/crop-categories';
 import { cropById } from '@/lib/catalog';
 import { CropSprite } from '@/components/crops/crop-sprite';
+import { useLocale } from '@/components/locale-provider';
 
 type Props = { picker: CropPicker; selected: string[]; locale: 'pt-BR' | 'en'; onToggle: (id: string) => void; onContinue: () => void; onChoose: (id: string) => void; onSkip?: () => void; disabled?: boolean };
 
 export function CropConversationPicker({ picker, selected, locale, onToggle, onContinue, onChoose, onSkip, disabled }: Props) {
+  const { copy } = useLocale();
+  const text = copy.chatPicker;
   const multi = picker.kind !== 'next';
-  const label = locale === 'en' ? 'Multiple selection — choose as many as you want' : 'Seleção múltipla — escolha quantas opções quiser';
-  const count = locale === 'en' ? `${selected.length} selected` : `${selected.length} ${selected.length === 1 ? 'selecionada' : 'selecionadas'}`;
+  const label = text.multiHint;
+  const count = text.selected(selected.length);
   return <section aria-label={picker.kind === 'next' ? (locale === 'en' ? 'Next planting' : 'Próximo plantio') : (locale === 'en' ? 'Crop selection' : 'Seleção de culturas')} className="border-t border-slate-800 bg-slate-950/40 px-4 py-3">
-    {multi ? <div className="mb-2 flex items-center justify-between gap-2 text-xs text-slate-300"><span>{label}</span><span aria-live="polite" className="font-semibold text-lime-200">{count}</span></div> : <p className="mb-2 text-xs text-slate-300">{locale === 'en' ? 'Choose one main crop. “Choose another crop” shows the full catalog.' : 'Escolha uma cultura principal. “Escolher outra cultura” mostra todo o catálogo.'}</p>}
+    {multi ? <div className="mb-2 flex items-center justify-between gap-2 text-xs text-slate-300"><span>{label}</span><span aria-live="polite" className="font-semibold text-lime-200">{count}</span></div> : <p className="mb-2 text-xs text-slate-300">{text.singleHint}</p>}
     <div className="grid max-h-60 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {picker.ids.map((id) => {
         const category = picker.kind === 'categories' ? categoryById.get(id) : undefined;
@@ -28,7 +31,10 @@ export function CropConversationPicker({ picker, selected, locale, onToggle, onC
         </button>;
       })}
     </div>
-    {picker.skippable && onSkip ? <button className="mt-3 min-h-10 w-full rounded-lg border border-slate-600 px-3 text-sm font-semibold text-slate-100 hover:border-lime-300" disabled={disabled} type="button" onClick={onSkip}>{locale === 'en' ? 'Skip' : 'Pular'}</button> : null}
-    {picker.kind === 'next' ? <button className="mt-3 min-h-10 w-full rounded-lg border border-slate-600 px-3 text-sm font-semibold text-slate-100 hover:border-lime-300" disabled={disabled} type="button" onClick={() => onChoose('__catalog__')}>{locale === 'en' ? 'Choose another crop' : 'Quero escolher outra cultura'}</button> : <button className="mt-3 min-h-11 w-full rounded-lg bg-lime-300 px-4 text-sm font-bold text-slate-950 hover:bg-lime-200 disabled:opacity-50" disabled={disabled || (picker.kind === 'categories' && !selected.length)} type="button" onClick={onContinue}>{locale === 'en' ? 'Continue with my choices' : 'Continuar com minhas escolhas'}</button>}
+    {picker.skippable && onSkip ? <button className="mt-3 min-h-10 w-full rounded-lg border border-slate-600 px-3 text-sm font-semibold text-slate-100 hover:border-lime-300" disabled={disabled} type="button" onClick={onSkip}>{text.skip}</button> : null}
+    {picker.kind === 'next' ? <button className="mt-3 min-h-10 w-full rounded-lg border border-slate-600 px-3 text-sm font-semibold text-slate-100 hover:border-lime-300" disabled={disabled} type="button" onClick={() => onChoose('__catalog__')}>{text.otherCrop}</button> : <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+      <button className="min-h-11 flex-1 rounded-lg bg-lime-300 px-4 text-sm font-bold text-slate-950 hover:bg-lime-200 disabled:cursor-not-allowed disabled:opacity-50" disabled={disabled || !selected.length} type="button" onClick={onContinue}>{selected.length ? text.continueWith(selected.length) : text.continueEmpty}</button>
+      {picker.kind === 'crops' ? <button className="min-h-11 rounded-lg border border-slate-600 px-4 text-sm font-semibold text-slate-100 hover:border-lime-300 disabled:opacity-50" disabled={disabled || selected.length > 0} type="button" onClick={onContinue}>{text.noneOfThese}</button> : null}
+    </div>}
   </section>;
 }

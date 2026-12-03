@@ -12,3 +12,11 @@ describe('interface language default', () => {
     expect(speechLanguage(defaultLocale)).toBe('pt-BR');
   });
 });
+
+describe('document language before hydration', () => {
+  it('applies the saved interface language in the boot script', async () => {
+    const { preferencesBootScript } = await import('@/lib/preferences');
+    expect(preferencesBootScript).toContain("localStorage.getItem('field-shift:locale')");
+    expect(preferencesBootScript).toContain('d.lang=l');
+  });
+});

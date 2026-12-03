@@ -22,8 +22,11 @@ export function cropDisplayName(cropId: string | null | undefined, fallback: str
   return known?.commonNames[locale] ?? name ?? 'N/D';
 }
 
+/** Engine titles may start with "Cenário X — "; the UI already shows the letter, so the prefix is dropped to avoid "Cenário A. Cenário A — …". */
+export function stripScenarioPrefix(title: string): string { return title.replace(/^Cen[aá]rio [ABC]\s*[—–-]\s*/u, ''); }
+
 export function scenarioDisplayTitle(strategy: Pick<Rotation, 'id' | 'title' | 'baselineAssumed'>, locale: Locale): string {
-  if (locale === 'pt-BR') return strategy.title;
+  if (locale === 'pt-BR') return stripScenarioPrefix(strategy.title);
   if (strategy.id === 'A') return strategy.baselineAssumed ? 'Assumed continuity — confirm' : strategy.title === 'Plano atual (detectado no histórico)' ? 'Current plan (detected from history)' : 'Producer plan';
   if (strategy.id === 'B') return 'Soil health';
   const titles: Record<string, string> = { 'Menor exposição hídrica documentada': 'Lowest documented water exposure', 'Ciclo mais curto documentado': 'Shortest documented cycle', 'Diversificação': 'Diversification' };

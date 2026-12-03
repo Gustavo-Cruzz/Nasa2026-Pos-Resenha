@@ -32,7 +32,7 @@ export function EstacaSection() {
     ['♨', 'Temperatura do ar', 'O sensor KY-013 fica em um abrigo ventilado na lateral da caixa.'],
     ['◈', 'Detecção de chuva', 'O FC-37 detecta molhamento na placa exposta, sem estimar volume de precipitação.'],
   ];
-  return <div id="estaca" className="border-t border-slate-800 pt-12">
+  return <div id="estaca">
     <JoaoNote
       happening={en
         ? 'This stake is a prototype that complements the soil information the platform already uses (NASA and historical climate and soil data). It adds real measurements from your own field: soil moisture, air temperature and rain detection. With them, the database gets richer and the rotation decision can rest on more confidence.'
@@ -44,7 +44,7 @@ export function EstacaSection() {
     <section className="grid gap-10 py-10 md:grid-cols-2 md:items-center md:gap-14" aria-labelledby="estaca-title">
       <div>
         <Eyebrow>{en ? 'FIELD MONITORING' : 'MONITORAMENTO DE CAMPO'}</Eyebrow>
-        <h2 id="estaca-title" className="mt-4 text-3xl font-bold leading-tight tracking-tight text-cream sm:text-4xl lg:text-5xl">{en ? 'See what happens on your farm.' : 'Veja o que acontece na sua fazenda.'}</h2>
+        <h1 id="estaca-title" className="mt-4 text-3xl font-bold leading-tight tracking-tight text-cream sm:text-4xl lg:text-5xl">{en ? 'See what happens on your farm.' : 'Veja o que acontece na sua fazenda.'}</h1>
         <p className="mt-5 max-w-lg text-lg leading-8 text-slate-300">{en ? 'A stake that brings together soil moisture, air temperature and rain detection at the spot you need to follow.' : 'Uma estaca que reúne umidade do solo, temperatura do ar e detecção de chuva no ponto onde você precisa acompanhar.'}</p>
         <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
           <a href="#dispositivos" onClick={goto('dispositivos')} className="inline-flex items-center gap-3 rounded-lg bg-lime-300 px-4 py-3 font-bold text-slate-950 hover:bg-lime-200">{en ? 'See devices' : 'Ver dispositivos'} <span aria-hidden="true">↗</span></a>

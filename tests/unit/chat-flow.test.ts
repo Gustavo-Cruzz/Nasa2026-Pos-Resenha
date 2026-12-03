@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceptMapPlace, suggestMapChange, suggestMapPlace, advance, buildAnalysisInput, chooseCategories, chooseCategoryCrops, chooseNextPlanting, chooseSoil, cropChips, greeting, startWithLocation, initialState, lookupFailed, mergeSoil, prompt, provideLocation, stepNumber, summarize, decisionSummary, pointScenario, type ChatState } from '@/lib/chat/flow';
+import { acceptMapPlace, suggestMapChange, suggestMapPlace, advance, buildAnalysisInput, chooseCategories, chooseCategoryCrops, chooseNextPlanting, chooseSoil, cropChips, greeting, startWithLocation, initialState, lookupFailed, mergeSoil, prompt, provideLocation, stepNumber, TOTAL_STEPS, summarize, decisionSummary, pointScenario, type ChatState } from '@/lib/chat/flow';
 import type { PlaceMatch } from '@/lib/brazil/places';
 
 const rioVerde: PlaceMatch = { code: '5218805', name: 'Rio Verde', uf: 'GO', latitude: -17.798, longitude: -50.919 };
@@ -22,7 +22,9 @@ describe('chat registration: the questions', () => {
     for (const answer of ['soja', 'milho', 'Água empoçada', 'só isso']) { state = say(state, answer).state; steps.push(state.step); }
     expect(steps).toEqual(['location', 'current', 'previous', 'soil', 'soil', 'confirm']);
     expect(state.draft).toMatchObject({ location: { latitude: -17.798, longitude: -50.919, label: 'Rio Verde (GO)' }, current: 'soybean', previous: 'maize', soil: { kinds: ['waterlogging'] }, soilDone: true });
-    expect(['location', 'current', 'previous', 'soil', 'confirm'].map((step) => stepNumber(step as ChatState['step']))).toEqual([1, 5, 5, 6, 6]);
+    expect(['location', 'current', 'previous', 'soil', 'confirm'].map((step) => stepNumber(step as ChatState['step']))).toEqual([1, 4, 4, 5, 5]);
+    const all = ['location', 'categories', 'categoryCrops', 'nextPlanting', 'current', 'previous', 'soil', 'confirm'] as const;
+    expect(Math.max(...all.map((step) => stepNumber(step)))).toBe(TOTAL_STEPS);
   });
   it('no longer asks about the planting month, priorities, boundary or water point', () => {
     const texts: string[] = greeting('pt-BR').map((reply) => reply.text);

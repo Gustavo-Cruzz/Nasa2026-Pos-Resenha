@@ -25,4 +25,4 @@ export function savePreferences(preferences: Preferences): void {
 }
 
 /** Runs before hydration (inline in <head>) so the saved choices apply without a flash. */
-export const preferencesBootScript = `try{var p=JSON.parse(localStorage.getItem('${PREFERENCES_KEY}')||'{}');var d=document.documentElement;if(p.textSize==='large')d.dataset.text='large';if(p.contrast==='high')d.dataset.contrast='high';if(p.motion==='reduced')d.dataset.motion='reduced';}catch(e){}`;
+export const preferencesBootScript = `try{var p=JSON.parse(localStorage.getItem('${PREFERENCES_KEY}')||'{}');var d=document.documentElement;if(p.textSize==='large')d.dataset.text='large';if(p.contrast==='high')d.dataset.contrast='high';if(p.motion==='reduced')d.dataset.motion='reduced';var l=localStorage.getItem('field-shift:locale');if(l==='en'||l==='pt-BR')d.lang=l;}catch(e){}`;

@@ -16,7 +16,10 @@ export type CropPicker = { kind: 'categories' | 'crops' | 'next'; ids: string[];
 export type Reply = { text: string; chips?: string[]; multi?: { finishLabel: string }; picker?: CropPicker };
 export type Effect = { type: 'lookup'; query: string } | { type: 'go'; to?: 'farm' } | { type: 'restart' };
 export type Turn = { state: ChatState; replies: Reply[]; effects: Effect[] };
-export const TOTAL_STEPS = 6;
+/** Progress stages shown to the farmer; every chat step maps to exactly one of them. */
+export const PROGRESS_STAGES = ['location', 'crops', 'nextPlanting', 'history', 'soil'] as const;
+export type ProgressStage = (typeof PROGRESS_STAGES)[number];
+export const TOTAL_STEPS = PROGRESS_STAGES.length;
 
 export const initialState = (): ChatState => ({ step: 'location', draft: {} });
 
@@ -57,7 +60,9 @@ function nextStep(draft: ChatDraft): Step {
   return 'confirm';
 }
 
-export function stepNumber(step: Step): number { return { location: 1, categories: 2, categoryCrops: 3, nextPlanting: 4, current: 5, previous: 5, soil: 6, confirm: 6 }[step]; }
+const STAGE_OF_STEP: Record<Step, ProgressStage> = { location: 'location', categories: 'crops', categoryCrops: 'crops', nextPlanting: 'nextPlanting', current: 'history', previous: 'history', soil: 'soil', confirm: 'soil' };
+/** 1-based progress stage of a chat step, never above TOTAL_STEPS. */
+export function stepNumber(step: Step): number { return PROGRESS_STAGES.indexOf(STAGE_OF_STEP[step]) + 1; }
 
 export function greeting(locale: Locale): Reply[] {
   return [reply(pick(locale, 'Oi! Eu sou o João.\nQuero te ajudar a proteger a sua colheita.', 'Hi! I am João.\nI want to help you protect your harvest.')), ...prompt('location', {}, locale)];

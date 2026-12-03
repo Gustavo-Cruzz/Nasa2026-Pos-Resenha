@@ -95,7 +95,7 @@ export function CycleStepper({ cycles, position, onSelect, en, scenarioId }: { c
       </ol>
       <Button aria-label={en ? 'Next cycle' : 'Próximo ciclo'} className="gap-1" disabled={position >= cycles.length - 1} type="button" variant="secondary" onClick={() => onSelect(position + 1)}><span className="max-sm:sr-only">{en ? 'Next' : 'Próximo'}</span><ChevronRight aria-hidden="true" size={18} /></Button>
     </div>
-    {cycles.length < 4 ? <p className="mt-2 text-xs text-slate-300">{en ? 'Only stages with a crop chosen in the laboratory are shown; empty stages are not filled in.' : 'Só aparecem as etapas com cultura escolhida no laboratório; etapas vazias não são preenchidas.'}</p> : null}
+    {cycles.length < 4 ? <p className="mt-2 text-xs text-slate-300">{en ? 'Only stages with a crop chosen in the plan are shown; empty stages are not filled in.' : 'Só aparecem as etapas com cultura escolhida no plano; etapas vazias não são preenchidas.'}</p> : null}
   </nav>;
 }
 
@@ -212,8 +212,8 @@ export function CycleEvidencePanel({ scenario, cycle, en, locale, simple = false
 export function ScenarioComparisonActions({ demo, en, simple = false }: { demo: boolean; en: boolean; simple?: boolean }) {
   return <div className="mt-5 flex flex-wrap gap-3 border-t border-slate-700 pt-4">
     {demo ? <Button asChild><Link href="/future-stories">{en ? 'Leave demonstration' : 'Sair da demonstração'}</Link></Button> : <>
-      <Button asChild><Link href="/results?mode=advanced#rt-timeline-title">{en ? 'Compare' : 'Comparar'}</Link></Button>
-      <Button asChild variant="secondary"><Link href="/lab">{en ? 'Edit rotation' : 'Editar rotação'}</Link></Button>
+      {simple ? null : <Button asChild><Link href="/results?mode=advanced#rt-timeline-title">{en ? 'Compare' : 'Comparar'}</Link></Button>}
+      <Button asChild variant="secondary"><Link href="/lab?from=results">{en ? 'Adjust plan' : 'Ajustar plano'}</Link></Button>
     </>}
   </div>;
 }

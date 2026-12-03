@@ -38,7 +38,8 @@ test('embeds Future Farm Stories in the simple A/B/C comparison and walks the fo
   await expect(page.getByRole('navigation', { name: 'Ciclos do cenário B' }).getByRole('button')).toHaveCount(5); // prev + 3 real stages + next
   await page.getByRole('button', { name: 'Pausar animação' }).click();
   await expect(page.getByTestId('farm-scene')).toHaveAttribute('data-animate', 'false');
-  await page.getByRole('tabpanel').getByRole('link', { name: 'Comparar' }).click();
+  await expect(page.getByRole('tabpanel').getByRole('link', { name: 'Ajustar plano' }).first()).toHaveAttribute('href', '/lab?from=results');
+  await page.getByRole('tab', { name: /Comparação avançada/ }).click();
   await expect(page.getByRole('heading', { name: /Linha do tempo · plantio em/ })).toBeVisible();
 });
 
