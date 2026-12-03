@@ -11,6 +11,7 @@ import { HORIZON, type LaneModel, type ScenarioId, type TimelineModel } from '@/
 import { MONTH_LONG, MONTH_SHORT } from '@/lib/rotation-timeline/text';
 import type { WhatIf } from '@/lib/rotation-timeline/what-if';
 import { cropDisplayName, scenarioDisplayTitle } from '@/lib/presentation';
+import { ui } from '@/lib/ui-text';
 
 const LANE_BAR: Record<ScenarioId, string> = { A: 'border-[#7a9a78] bg-[#34503a]', B: 'border-[#8DC8CF] bg-[#264d55]', C: 'border-[#B6DC63] bg-[#4b5f25]' };
 const LANE_BADGE: Record<ScenarioId, string> = { A: 'bg-[#FBF8F0]', B: 'bg-[#8DC8CF]', C: 'bg-[#B6DC63]' };
@@ -66,16 +67,16 @@ export function TimelineCard({ model, whatIf, lanes, cursor, pin, hover, onHover
   return <section aria-labelledby="rt-timeline-title" className="min-w-0 rounded-2xl border border-slate-700 bg-slate-900/70 py-3">
     <BandDefs />
     <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-2 sm:px-4">
-      <h2 className="text-lg font-bold" id="rt-timeline-title">{en ? `Timeline · sowing in ${startName}` : `Linha do tempo · plantio em ${startName}`}</h2>
-      <div className="flex gap-2"><button className="min-h-9 rounded-lg border border-slate-600 px-3 text-xs font-semibold hover:border-lime-300" type="button" onClick={() => setAll(true)}>{en ? 'Expand bands' : 'Expandir faixas'}</button><button className="min-h-9 rounded-lg border border-slate-600 px-3 text-xs font-semibold hover:border-lime-300" type="button" onClick={() => setAll(false)}>{en ? 'Collapse bands' : 'Recolher faixas'}</button></div>
+      <h2 className="text-lg font-bold" id="rt-timeline-title">{ui('timelineCard.timelineSowingIn', en, [startName])}</h2>
+      <div className="flex gap-2"><button className="min-h-9 rounded-lg border border-slate-600 px-3 text-xs font-semibold hover:border-lime-300" type="button" onClick={() => setAll(true)}>{ui('timelineCard.expandBands', en)}</button><button className="min-h-9 rounded-lg border border-slate-600 px-3 text-xs font-semibold hover:border-lime-300" type="button" onClick={() => setAll(false)}>{ui('timelineCard.collapseBands', en)}</button></div>
     </div>
     <ul className="flex flex-wrap gap-x-4 gap-y-1 px-3 pb-2 text-xs text-slate-300 sm:px-4">
       {lanes.map((lane) => <li key={lane.id}><i aria-hidden="true" className={`mr-1 inline-block h-3 w-3 rounded-[3px] border align-[-2px] ${LANE_BAR[lane.id]}`} />{lane.id} · {laneName(lane, locale)}</li>)}
-      <li><i aria-hidden="true" className="mr-1 inline-block h-3 w-3 rounded-[3px] border border-dashed border-[#E7BF62]" style={{ background: 'repeating-linear-gradient(135deg,#6b5a2a 0 3px,transparent 3px 6px)' }} />{en ? 'bare soil' : 'solo descoberto'} <span className="text-slate-400">(<Term k="bare">?</Term>)</span></li>
+      <li><i aria-hidden="true" className="mr-1 inline-block h-3 w-3 rounded-[3px] border border-dashed border-[#E7BF62]" style={{ background: 'repeating-linear-gradient(135deg,#6b5a2a 0 3px,transparent 3px 6px)' }} />{ui('monthTab.bareSoil', en)} <span className="text-slate-400">(<Term k="bare">?</Term>)</span></li>
     </ul>
     <div className="overflow-x-auto" ref={scrollerRef}>
       <div
-        aria-label={en ? 'Timeline: use the left and right arrow keys to change the month' : 'Linha do tempo: use as setas do teclado para mudar o mês'}
+        aria-label={ui('timelineCard.timelineUseTheLeftAndRight', en)}
         className="relative outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-lime-300"
         onClick={onClick}
         onKeyDown={onKey}
@@ -88,12 +89,12 @@ export function TimelineCard({ model, whatIf, lanes, cursor, pin, hover, onHover
       >
         <Row label={null} labelHeight={24} labelWidth={labelWidth} mw={mw} width={width}>
           <div className="relative h-6">
-            {[1, 2].map((year) => <div className={`absolute top-[3px] h-[18px] overflow-hidden whitespace-nowrap rounded-md pl-2 text-xs font-bold leading-[18px] text-[#FBF8F0] ${year === 1 ? 'bg-[#264d55]' : 'bg-[#34503a]'}`} key={year} style={{ left: (year - 1) * 12 * mw + 2, width: 12 * mw - 4 }}>{en ? `Crop year ${year}` : `Ano agrícola ${year}`} · {startName}–{endName}</div>)}
+            {[1, 2].map((year) => <div className={`absolute top-[3px] h-[18px] overflow-hidden whitespace-nowrap rounded-md pl-2 text-xs font-bold leading-[18px] text-[#FBF8F0] ${year === 1 ? 'bg-[#264d55]' : 'bg-[#34503a]'}`} key={year} style={{ left: (year - 1) * 12 * mw + 2, width: 12 * mw - 4 }}>{ui('timelineCard.cropYear', en, [year])} · {startName}–{endName}</div>)}
           </div>
         </Row>
-        <Row label={<span className="text-slate-300">{en ? 'Month' : 'Mês'}</span>} labelHeight={26} labelWidth={labelWidth} mw={mw} width={width} grid>
+        <Row label={<span className="text-slate-300">{ui('monthlyChart.month', en)}</span>} labelHeight={26} labelWidth={labelWidth} mw={mw} width={width} grid>
           <div className="relative h-[26px]">
-            {model.months.map((item) => <div className={`absolute top-0 h-[26px] cursor-pointer text-center text-xs leading-[26px] ${cursor === item.offset ? 'font-bold text-lime-200' : 'text-slate-200'}`} key={item.offset} style={{ left: item.offset * mw, width: mw }} title={`${MONTH_LONG[lang][item.month - 1]} · ${en ? 'year' : 'ano'} ${item.year}`}>{MONTH_SHORT[lang][item.month - 1]}</div>)}
+            {model.months.map((item) => <div className={`absolute top-0 h-[26px] cursor-pointer text-center text-xs leading-[26px] ${cursor === item.offset ? 'font-bold text-lime-200' : 'text-slate-200'}`} key={item.offset} style={{ left: item.offset * mw, width: mw }} title={`${MONTH_LONG[lang][item.month - 1]} · ${ui('monthTab.year', en)} ${item.year}`}>{MONTH_SHORT[lang][item.month - 1]}</div>)}
             <div className="pointer-events-none absolute bottom-0 top-0 w-0.5 bg-[#405840]" style={{ left: 12 * mw - 1 }} />
           </div>
         </Row>
@@ -103,14 +104,14 @@ export function TimelineCard({ model, whatIf, lanes, cursor, pin, hover, onHover
             <div className="relative" style={{ height: laneHeight }}>
               {lane.segments.map((segment) => {
                 const name = cropDisplayName(segment.cropId, null, locale); const first = model.months[segment.startOffset]!.month; const last = model.months[segment.startOffset + segment.length - 1]!.month;
-                const season = segment.season === 'A' ? (en ? 'main crop' : 'safra') : 'safrinha';
-                const label = `${en ? 'Scenario' : 'Cenário'} ${lane.id}: ${name}, ${season}, ${MONTH_SHORT[lang][first - 1]}–${MONTH_SHORT[lang][last - 1]}${segment.simulationWarning ? `, simulação exploratória: ${segment.simulationWarning}` : segment.simulationWarning ? `, ${segment.simulationWarning}` : segment.source === 'assumed_default' ? (en ? ', assumed window length' : ', duração da janela presumida') : ''}. ${en ? 'Open the scenario card.' : 'Abrir o cartão do cenário.'}`;
+                const season = segment.season === 'A' ? (ui('scenarioTab.mainCrop', en)) : 'safrinha';
+                const label = `${ui('scenarioStories.scenario', en)} ${lane.id}: ${name}, ${season}, ${MONTH_SHORT[lang][first - 1]}–${MONTH_SHORT[lang][last - 1]}${segment.simulationWarning ? `, simulação exploratória: ${segment.simulationWarning}` : segment.simulationWarning ? `, ${segment.simulationWarning}` : segment.source === 'assumed_default' ? (ui('timelineCard.assumedWindowLength', en)) : ''}. ${ui('timelineCard.openTheScenarioCard', en)}`;
                 return <button aria-label={label} className={`absolute z-[2] flex items-center gap-1 overflow-hidden whitespace-nowrap rounded-[10px] border-[1.5px] px-1.5 text-left text-xs font-bold text-[#FBF8F0] hover:ring-2 hover:ring-lime-300 ${LANE_BAR[lane.id]} ${selected === lane.id ? 'ring-2 ring-lime-300' : ''} ${segment.source === 'assumed_default' ? 'border-dashed' : ''}`} key={segment.slotIndex} style={{ left: segment.startOffset * mw, width: segment.length * mw - 2, top: top(segment.row), height: rowHeight }} title={label} type="button" onClick={(event) => { event.stopPropagation(); onSelectScenario(lane.id); }}>
                   <CropSprite cropId={segment.cropId} name="" size={rowHeight > 30 ? 24 : 16} /><span className="min-w-0"><span className="block truncate">{name}</span>{rowHeight > 30 ? <small className="block truncate text-[10px] font-normal opacity-90">{season}</small> : null}</span>
                 </button>;
               })}
-              {lane.bare.map((segment) => <div aria-label={`${en ? 'Bare soil' : 'Solo descoberto'}: ${MONTH_SHORT[lang][model.months[segment.startOffset]!.month - 1]}–${MONTH_SHORT[lang][model.months[segment.startOffset + segment.length - 1]!.month - 1]}${segment.highErosivityMonths ? `, ${segment.highErosivityMonths} ${en ? 'in erosive-rain months' : 'em meses de chuva erosiva'}` : ''}`} className="absolute z-[1] rounded-[5px] border border-dashed border-[#E7BF62]" key={segment.startOffset} role="img" style={{ left: segment.startOffset * mw, width: segment.length * mw - 2, top: lane.rows > 1 ? 54 : 26, height: lane.rows > 1 ? 6 : 10, background: 'repeating-linear-gradient(135deg,#6b5a2a 0 3px,transparent 3px 6px)' }} />)}
-              {unplaced || !lane.bareKnown || !lane.segments.length ? <p className="absolute bottom-0.5 left-2 z-[3] m-0 rounded bg-slate-900/90 px-1 text-[10px] text-amber-200">{!lane.segments.length ? (en ? 'N/D — no crop slots configured for this scenario' : 'N/D — nenhum slot de cultura configurado neste cenário') : en ? `N/D — ${unplaced} slot(s) without crop or start month; bare soil not computed` : `N/D — ${unplaced} slot(s) sem cultura ou mês de início; solo descoberto não calculado`}</p> : null}
+              {lane.bare.map((segment) => <div aria-label={`${ui('scenarioTab.bareSoil', en)}: ${MONTH_SHORT[lang][model.months[segment.startOffset]!.month - 1]}–${MONTH_SHORT[lang][model.months[segment.startOffset + segment.length - 1]!.month - 1]}${segment.highErosivityMonths ? `, ${segment.highErosivityMonths} ${ui('timelineCard.inErosiveRainMonths', en)}` : ''}`} className="absolute z-[1] rounded-[5px] border border-dashed border-[#E7BF62]" key={segment.startOffset} role="img" style={{ left: segment.startOffset * mw, width: segment.length * mw - 2, top: lane.rows > 1 ? 54 : 26, height: lane.rows > 1 ? 6 : 10, background: 'repeating-linear-gradient(135deg,#6b5a2a 0 3px,transparent 3px 6px)' }} />)}
+              {unplaced || !lane.bareKnown || !lane.segments.length ? <p className="absolute bottom-0.5 left-2 z-[3] m-0 rounded bg-slate-900/90 px-1 text-[10px] text-amber-200">{!lane.segments.length ? (ui('timelineCard.nDNoCropSlotsConfigured', en)) : ui('timelineCard.nDSlotSWithoutCrop', en, [unplaced])}</p> : null}
             </div>
           </Row>;
         })}
@@ -131,8 +132,8 @@ export function TimelineCard({ model, whatIf, lanes, cursor, pin, hover, onHover
         {hover !== null && hover !== pin ? <div className="pointer-events-none absolute bottom-0 top-0 z-[2] border-x-[1.5px] border-cyan-300/60 bg-cyan-300/10" style={{ left: labelWidth + pin * mw, width: mw }} /> : null}
       </div>
     </div>
-    <p aria-live="polite" className="sr-only" role="status">{MONTH_LONG[lang][cursorMonth.month - 1]}, {en ? 'year' : 'ano'} {cursorMonth.year}</p>
-    <p className="px-3 pt-2 text-[11px] text-slate-400 sm:px-4">{en ? 'Hover or tap a month to read it in the side panel. Click a bar to open the scenario card. Arrow keys move the cursor.' : 'Passe o mouse ou toque num mês para ler tudo dele ao lado. Clique numa barra para abrir o cartão do cenário. Setas do teclado movem o cursor.'}</p>
+    <p aria-live="polite" className="sr-only" role="status">{MONTH_LONG[lang][cursorMonth.month - 1]}, {ui('monthTab.year', en)} {cursorMonth.year}</p>
+    <p className="px-3 pt-2 text-[11px] text-slate-400 sm:px-4">{ui('timelineCard.hoverOrTapAMonthTo', en)}</p>
   </section>;
 }
 

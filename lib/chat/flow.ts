@@ -4,6 +4,7 @@ import { detectCommand, findCrop, isDone, isSkip, normalize, parseLocation, pars
 import type { PlaceMatch } from '@/lib/brazil/places';
 import { categoryById, cropCategories, cropCategoryIds } from '@/lib/chat/crop-categories';
 import { cropById } from '@/lib/catalog';
+import { ui } from '@/lib/ui-text';
 
 type Locale = 'pt-BR' | 'en';
 /** The chat gathers the minimum context for the analysis presented on the results page. */
@@ -37,7 +38,7 @@ const soilChipLabel = (kind: ChipKind, locale: Locale) => SOIL_CHIP_LABELS[kind]
 /** Tickable chips: every kind at first, afterwards only the kinds not reported yet. The finish label is "nothing unusual" / "that's all". */
 const soilChips = (locale: Locale, reported: SoilObservation | null | undefined): { chips: string[]; multi: NonNullable<Reply['multi']> } => ({
   chips: CHIP_KINDS.filter((kind) => !reported?.kinds.includes(kind)).map((kind) => soilChipLabel(kind, locale)),
-  multi: { finishLabel: reported ? pick(locale, 'Só isso', "That's all") : pick(locale, 'Nada de estranho', 'Nothing unusual') },
+  multi: { finishLabel: reported ? ui('flow.thatSAll', locale === 'en') : ui('flow.nothingUnusual', locale === 'en') },
 });
 
 /** Adds a new answer to the problems already reported: kinds are united, notes joined and cut at 200 characters. */
@@ -65,14 +66,14 @@ const STAGE_OF_STEP: Record<Step, ProgressStage> = { location: 'location', categ
 export function stepNumber(step: Step): number { return PROGRESS_STAGES.indexOf(STAGE_OF_STEP[step]) + 1; }
 
 export function greeting(locale: Locale): Reply[] {
-  return [reply(pick(locale, 'Oi! Eu sou o João.\nQuero te ajudar a proteger a sua colheita.', 'Hi! I am João.\nI want to help you protect your harvest.')), ...prompt('location', {}, locale)];
+  return [reply(ui('flow.hiIAmJoaoIWant', locale === 'en')), ...prompt('location', {}, locale)];
 }
 
 /** Chat opened from the explorer with the place already chosen: the city question is skipped. */
 export function startWithLocation(place: PlaceResult, locale: Locale): Turn {
   const draft: ChatDraft = { location: place };
   const where = place.label ?? `${place.latitude}, ${place.longitude}`;
-  return { state: { step: nextStep(draft), draft }, replies: [greeting(locale)[0], reply(pick(locale, `Anotado: ${where}.`, `Noted: ${where}.`)), ...prompt(nextStep(draft), draft, locale)], effects: [] };
+  return { state: { step: nextStep(draft), draft }, replies: [greeting(locale)[0], reply(ui('flow.noted', locale === 'en', [where])), ...prompt(nextStep(draft), draft, locale)], effects: [] };
 }
 
 /** Crops shown as icons for the current/previous steps: the ones the farmer already named, else the common list. */
@@ -80,23 +81,23 @@ function pickerCropIds(draft: ChatDraft): string[] { return draft.workedCropIds?
 
 export function prompt(step: Step, draft: ChatDraft, locale: Locale): Reply[] {
   switch (step) {
-    case 'location': return [reply(pick(locale, 'Em que cidade fica a sua fazenda?\nComece a digitar e escolha na lista. Fora do Brasil, envie latitude e longitude.', 'Which city is your farm in?\nStart typing and pick from the list. Outside Brazil, send latitude and longitude.'))];
-    case 'categories': return [{ text: pick(locale, 'Com quais tipos de culturas você trabalha? Pode escolher mais de uma opção! 🌱\nSeleção múltipla — escolha quantas opções quiser.', 'Which crop groups do you work with? You can choose more than one.\nMultiple selection — choose as many as you want.'), picker: { kind: 'categories', ids: cropCategories.map((item) => item.id) } }];
+    case 'location': return [reply(ui('flow.whichCityIsYourFarmIn', locale === 'en'))];
+    case 'categories': return [{ text: ui('flow.whichCropGroupsDoYouWork', locale === 'en'), picker: { kind: 'categories', ids: cropCategories.map((item) => item.id) } }];
     case 'categoryCrops': {
       const category = categoryById.get(draft.categoryIds?.[draft.categoryIndex ?? 0] ?? '');
       if (!category) return prompt(nextStep({ ...draft, categoryIndex: draft.categoryIds?.length }), draft, locale);
-      return [{ text: pick(locale, `Você selecionou ${category.name['pt-BR']}! ${category.icon} Quais dessas culturas você planta ou já trabalha?\nSeleção múltipla — marque todas as culturas com que você trabalha.`, `You selected ${category.name.en}! ${category.icon} Which of these crops do you grow or work with?\nMultiple selection — select all that apply.`), picker: { kind: 'crops', ids: category.cropIds, categoryId: category.id } }];
+      return [{ text: ui('flow.youSelectedWhichOfTheseCrops', locale === 'en', [category.name.en, category.icon, category.name['pt-BR']]), picker: { kind: 'crops', ids: category.cropIds, categoryId: category.id } }];
     }
-    case 'nextPlanting': return [{ text: pick(locale, 'Perfeito! Já conheço melhor as culturas com que você trabalha. Agora vamos planejar seu próximo plantio.\n\nQual cultura você pretende plantar a seguir?', 'Great! I know more about the crops you work with. Now let us plan your next planting.\n\nWhich crop do you plan to plant next?'), picker: { kind: 'next', ids: draft.workedCropIds ?? [] } }];
-    case 'current': return [{ ...reply(pick(locale, 'O que você está plantando agora?', 'What are you growing now?'), cropChips(locale)), picker: { kind: 'next', ids: pickerCropIds(draft) } }];
-    case 'previous': return [{ ...reply(pick(locale, 'E o que você plantou antes?\nSe não lembra, toque em "pular".', 'And what did you grow before?\nIf you do not remember, tap "skip".'), [...cropChips(locale), pick(locale, 'pular', 'skip')]), picker: { kind: 'next', ids: pickerCropIds(draft), skippable: true } }];
+    case 'nextPlanting': return [{ text: ui('flow.greatIKnowMoreAboutThe', locale === 'en'), picker: { kind: 'next', ids: draft.workedCropIds ?? [] } }];
+    case 'current': return [{ ...reply(ui('flow.whatAreYouGrowingNow', locale === 'en'), cropChips(locale)), picker: { kind: 'next', ids: pickerCropIds(draft) } }];
+    case 'previous': return [{ ...reply(ui('flow.andWhatDidYouGrowBefore', locale === 'en'), [...cropChips(locale), ui('chatDemo.skip', locale === 'en')]), picker: { kind: 'next', ids: pickerCropIds(draft), skippable: true } }];
     case 'soil': {
       const { chips, multi } = soilChips(locale, draft.soil);
       return draft.soil
-        ? [reply(pick(locale, `Anotei: ${soilList(draft.soil, locale)}.\nMais alguma coisa no solo?`, `Noted: ${soilList(draft.soil, locale)}.\nAnything else in the soil?`), chips, multi)]
-        : [reply(pick(locale, 'Você notou alguma coisa estranha no solo?\nMarque o que valer, ou escreva do seu jeito.', 'Have you noticed anything unusual in the soil?\nTick what applies, or write it your way.'), chips, multi)];
+        ? [reply(ui('flow.notedAnythingElseInTheSoil', locale === 'en', [soilList(draft.soil, locale)]), chips, multi)]
+        : [reply(ui('flow.haveYouNoticedAnythingUnusualIn', locale === 'en'), chips, multi)];
     }
-    case 'confirm': return [reply(`${summarize(draft, locale)}\n\n${decisionSummary(draft, locale)}\n\n${pick(locale, 'Tudo certo? Veja a fazenda no mapa, abra a análise, ou mude uma resposta.', 'All good? See the farm on the map, open the analysis, or change an answer.')}`,[pick(locale, 'Ver minha fazenda no mapa', 'See my farm on the map'), pick(locale, 'Ver minha análise', 'See my analysis'), pick(locale, 'Mudar algo', 'Change something')])];
+    case 'confirm': return [reply(`${summarize(draft, locale)}\n\n${decisionSummary(draft, locale)}\n\n${ui('flow.allGoodSeeTheFarmOn', locale === 'en')}`,[ui('flow.seeMyFarmOnTheMap', locale === 'en'), ui('flow.seeMyAnalysis', locale === 'en'), ui('flow.changeSomething', locale === 'en')])];
   }
 }
 
@@ -105,15 +106,15 @@ function soilList(soil: SoilObservation, locale: Locale): string {
 }
 
 export function summarize(draft: ChatDraft, locale: Locale): string {
-  const soil = draft.soil ? soilList(draft.soil, locale) : pick(locale, 'nada de estranho', 'nothing unusual');
+  const soil = draft.soil ? soilList(draft.soil, locale) : ui('flow.nothingUnusual2', locale === 'en');
   return [
-    pick(locale, 'Sua fazenda:', 'Your farm:'),
-    `• ${pick(locale, 'Local', 'Location')}: ${draft.location ? (draft.location.label ?? `${draft.location.latitude}, ${draft.location.longitude}`) : 'N/D'}`,
-    `• ${pick(locale, 'Culturas com que trabalha', 'Crops you work with')}: ${(draft.workedCropIds ?? []).map((id) => crop(id, locale)).join(', ') || 'N/D'}`,
-    `• ${pick(locale, 'Próximo plantio', 'Next planting')}: ${draft.nextPlanting ? crop(draft.nextPlanting, locale) : 'N/D'}`,
-    `• ${pick(locale, 'Cultura atual', 'Current crop')}: ${draft.current ? crop(draft.current, locale) : 'N/D'}`,
-    `• ${pick(locale, 'Cultura anterior', 'Previous crop')}: ${draft.previous ? crop(draft.previous, locale) : pick(locale, 'não informada', 'not informed')}`,
-    `• ${pick(locale, 'Solo', 'Soil')}: ${soil}`,
+    ui('flow.yourFarm', locale === 'en'),
+    `• ${ui('flow.location', locale === 'en')}: ${draft.location ? (draft.location.label ?? `${draft.location.latitude}, ${draft.location.longitude}`) : 'N/D'}`,
+    `• ${ui('flow.cropsYouWorkWith', locale === 'en')}: ${(draft.workedCropIds ?? []).map((id) => crop(id, locale)).join(', ') || 'N/D'}`,
+    `• ${ui('cropConversationPicker.nextPlanting', locale === 'en')}: ${draft.nextPlanting ? crop(draft.nextPlanting, locale) : 'N/D'}`,
+    `• ${ui('flow.currentCrop', locale === 'en')}: ${draft.current ? crop(draft.current, locale) : 'N/D'}`,
+    `• ${ui('flow.previousCrop', locale === 'en')}: ${draft.previous ? crop(draft.previous, locale) : ui('flow.notInformed', locale === 'en')}`,
+    `• ${ui('farmTimeline.soil', locale === 'en')}: ${soil}`,
   ].join('\n');
 }
 
@@ -130,11 +131,11 @@ export function pointScenario(draft: ChatDraft): { scenario: DecisionScenario; p
 export function decisionSummary(draft: ChatDraft, locale: Locale): string {
   const { scenario, priority } = pointScenario(draft);
   const focus = priority === 'soil'
-    ? pick(locale, 'Para proteger o solo sem perder a safrinha, compare B com A na análise.', 'To protect the soil without losing the second crop, compare B with A in the analysis.')
+    ? ui('flow.toProtectTheSoilWithoutLosing', locale === 'en')
     : priority === 'diversification'
-      ? pick(locale, 'Para diversificar e não repetir a mesma cultura, compare C com A na análise.', 'To diversify and stop repeating the same crop, compare C with A in the analysis.')
-      : pick(locale, `Pelo que você contou, o plano atual (${scenario}) é a referência.`, `From what you told me, your current plan (${scenario}) is the reference.`);
-  return `${focus}\n\n${pick(locale, 'Na próxima tela, eu vou comparar três caminhos de rotação. Você verá o que muda em cada um, o principal cuidado e o que ainda falta saber. É uma comparação para conversar e planejar — não uma recomendação de plantio.', 'On the next screen, I will compare three rotation paths. You will see what changes in each one, the main caution, and what is still unknown. It is a comparison for discussion and planning—not a planting recommendation.')}`;
+      ? ui('flow.toDiversifyAndStopRepeatingThe', locale === 'en')
+      : ui('flow.fromWhatYouToldMeYour', locale === 'en', [scenario]);
+  return `${focus}\n\n${ui('flow.onTheNextScreenIWill', locale === 'en')}`;
 }
 
 /**
@@ -156,8 +157,8 @@ export function buildAnalysisInput(draft: ChatDraft, year = new Date().getFullYe
 export function chooseCategories(state: ChatState, ids: string[], locale: Locale): Turn {
   if (state.step !== 'categories') return { state, replies: [], effects: [] };
   const categoryIds = cropCategoryIds(ids);
-  if (!categoryIds.length) return { state, replies: [reply(pick(locale, 'Escolha pelo menos uma categoria para continuar.', 'Choose at least one group to continue.'))], effects: [] };
-  return goTo({ ...state.draft, categoryIds, workedCropIds: [], categoryIndex: 0, nextPlanting: undefined }, locale, reply(pick(locale, `${categoryIds.length} ${categoryIds.length === 1 ? 'categoria selecionada.' : 'categorias selecionadas.'}`, `${categoryIds.length} ${categoryIds.length === 1 ? 'group selected.' : 'groups selected.'}`)));
+  if (!categoryIds.length) return { state, replies: [reply(ui('flow.chooseAtLeastOneGroupTo', locale === 'en'))], effects: [] };
+  return goTo({ ...state.draft, categoryIds, workedCropIds: [], categoryIndex: 0, nextPlanting: undefined }, locale, reply(ui('flow.text', locale === 'en', [categoryIds.length, categoryIds.length === 1 ? 'group selected.' : 'groups selected.', categoryIds.length === 1 ? 'categoria selecionada.' : 'categorias selecionadas.'])));
 }
 
 export function chooseCategoryCrops(state: ChatState, ids: string[], locale: Locale): Turn {
@@ -168,24 +169,24 @@ export function chooseCategoryCrops(state: ChatState, ids: string[], locale: Loc
   const existing = state.draft.workedCropIds ?? [];
   const workedCropIds = [...existing.filter((id) => !category.cropIds.includes(id)), ...chosen];
   const next = { ...state.draft, workedCropIds, categoryIndex: (state.draft.categoryIndex ?? 0) + 1 };
-  return goTo(next, locale, reply(chosen.length ? pick(locale, `${chosen.length} cultura${chosen.length === 1 ? '' : 's'} anotada${chosen.length === 1 ? '' : 's'}.`, `${chosen.length} crop${chosen.length === 1 ? '' : 's'} noted.`) : pick(locale, 'Nenhuma cultura dessa categoria anotada.', 'No crop from this group noted.')));
+  return goTo(next, locale, reply(chosen.length ? ui('flow.cropNoted', locale === 'en', [chosen.length, chosen.length === 1 ? '' : 's']) : ui('flow.noCropFromThisGroupNoted', locale === 'en')));
 }
 
 export function chooseNextPlanting(state: ChatState, cropId: string, locale: Locale): Turn {
-  if (state.step !== 'nextPlanting' || !cropById.has(cropId)) return { state, replies: [reply(pick(locale, 'Escolha uma cultura válida do catálogo.', 'Choose a valid catalog crop.'))], effects: [] };
+  if (state.step !== 'nextPlanting' || !cropById.has(cropId)) return { state, replies: [reply(ui('flow.chooseAValidCatalogCrop', locale === 'en'))], effects: [] };
   const workedCropIds = state.draft.workedCropIds?.includes(cropId) ? state.draft.workedCropIds : [...(state.draft.workedCropIds ?? []), cropId];
-  return goTo({ ...state.draft, workedCropIds, nextPlanting: cropId }, locale, reply(pick(locale, `Próximo plantio anotado: ${crop(cropId, locale)}.`, `Next planting noted: ${crop(cropId, locale)}.`)));
+  return goTo({ ...state.draft, workedCropIds, nextPlanting: cropId }, locale, reply(ui('flow.nextPlantingNoted', locale === 'en', [crop(cropId, locale)])));
 }
 
 /** Icon-picker answer for the 'current' and 'previous' steps (`null` = skip the previous crop). */
 export function chooseCropForStep(state: ChatState, cropId: string | null, locale: Locale): Turn {
-  if (state.step === 'previous' && cropId === null) return goTo({ ...state.draft, previous: null }, locale, reply(pick(locale, 'Tudo bem, sigo sem essa.', 'Fine, I will go without it.')));
-  if ((state.step !== 'current' && state.step !== 'previous') || !cropId || !cropById.has(cropId)) return { state, replies: [reply(pick(locale, 'Escolha uma cultura válida do catálogo.', 'Choose a valid catalog crop.'))], effects: [] };
-  return goTo({ ...state.draft, [state.step]: cropId }, locale, reply(pick(locale, `Anotado: ${crop(cropId, locale)}.`, `Noted: ${crop(cropId, locale)}.`)));
+  if (state.step === 'previous' && cropId === null) return goTo({ ...state.draft, previous: null }, locale, reply(ui('flow.fineIWillGoWithoutIt', locale === 'en')));
+  if ((state.step !== 'current' && state.step !== 'previous') || !cropId || !cropById.has(cropId)) return { state, replies: [reply(ui('flow.chooseAValidCatalogCrop', locale === 'en'))], effects: [] };
+  return goTo({ ...state.draft, [state.step]: cropId }, locale, reply(ui('flow.noted', locale === 'en', [crop(cropId, locale)])));
 }
 
 export function helpText(locale: Locale): string {
-  return pick(locale, 'Eu pergunto sobre cidade, o que você planta, o que plantou antes e o solo. Depois, comparo três caminhos possíveis.\nDiga "recomeçar" para começar de novo ou "mudar a cidade" para corrigir uma resposta.', 'I ask about your location, crops, previous crop, and soil. Then I compare three possible paths.\nSay "restart" to start over, or "change the city" to fix an answer.');
+  return ui('flow.iAskAboutYourLocationCrops', locale === 'en');
 }
 
 const CHANGE_TARGETS: Array<[RegExp, Step]> = [[/\b(local|location|cidade|city|lugar)\b/, 'location'], [/\b(anterior|previous|before)\b/, 'previous'], [/\b(solo|soil|observacao|observation)\b/, 'soil'], [/\b(atual|current|agora|now|cultura|crop)\b/, 'current']];
@@ -206,43 +207,43 @@ export function advance(state: ChatState, rawText: string, locale: Locale): Turn
   const keep = (replies: Reply[], effects: Effect[] = []): Turn => ({ state, replies, effects });
   if (!text) return keep([]);
   const command = detectCommand(text);
-  if (command === 'restart') return { state: initialState(), replies: [reply(pick(locale, 'Vamos recomeçar.', 'Let us start over.')), ...prompt('location', {}, locale)], effects: [{ type: 'restart' }] };
+  if (command === 'restart') return { state: initialState(), replies: [reply(ui('flow.letUsStartOver', locale === 'en')), ...prompt('location', {}, locale)], effects: [{ type: 'restart' }] };
   if (command === 'help') return keep([reply(helpText(locale))]);
 
   if (state.step === 'confirm') {
-    if (/\b(mapa|map)\b/.test(normalize(text))) return { state, replies: [reply(pick(locale, 'Pronto! Abrindo a sua fazenda no mapa…', 'Done! Opening your farm on the map…'))], effects: [{ type: 'go', to: 'farm' }] };
+    if (/\b(mapa|map)\b/.test(normalize(text))) return { state, replies: [reply(ui('flow.doneOpeningYourFarmOnThe', locale === 'en'))], effects: [{ type: 'go', to: 'farm' }] };
     const target = changeTarget(text);
     if (target) { const draft = target === 'soil' ? { ...state.draft, soil: undefined, soilDone: false } : state.draft; return { state: { step: target, draft }, replies: prompt(target, draft, locale), effects: [] }; }
-    if (parseYesNo(text) === 'yes') return { state, replies: [reply(pick(locale, 'Pronto! Abrindo a sua análise…', 'Done! Opening your analysis…'))], effects: [{ type: 'go' }] };
-    if (/\b(mudar|change|algo|something|nao|no)\b/.test(normalize(text))) return keep([reply(pick(locale, 'O que você quer mudar?', 'What do you want to change?'), [pick(locale, 'Mudar a cidade', 'Change the city'), pick(locale, 'Mudar a cultura atual', 'Change the current crop'), pick(locale, 'Mudar a cultura anterior', 'Change the previous crop'), pick(locale, 'Mudar o solo', 'Change the soil')])]);
-    const ok = [pick(locale, 'Ver minha fazenda no mapa', 'See my farm on the map'), pick(locale, 'Ver minha análise', 'See my analysis'), pick(locale, 'Mudar algo', 'Change something')];
-    if (/\b(plantar|adicionar|incluir|quero|want|plant|add)\b/.test(normalize(text))) return keep([reply(pick(locale, 'Por enquanto eu uso o que você já plantou como ponto de partida.\nNa análise você compara os caminhos possíveis.', 'For now I use what you have already grown as the starting point.\nIn the analysis you compare the possible paths.'), ok)]);
-    return keep([reply(pick(locale, 'Não entendi.\nToque em "Ver minha análise" ou diga o que mudar.', 'I did not understand.\nTap "See my analysis" or tell me what to change.'), ok)]);
+    if (parseYesNo(text) === 'yes') return { state, replies: [reply(ui('flow.doneOpeningYourAnalysis', locale === 'en'))], effects: [{ type: 'go' }] };
+    if (/\b(mudar|change|algo|something|nao|no)\b/.test(normalize(text))) return keep([reply(ui('flow.whatDoYouWantToChange', locale === 'en'), [ui('flow.changeTheCity', locale === 'en'), ui('flow.changeTheCurrentCrop', locale === 'en'), ui('flow.changeThePreviousCrop', locale === 'en'), ui('flow.changeTheSoil', locale === 'en')])]);
+    const ok = [ui('flow.seeMyFarmOnTheMap', locale === 'en'), ui('flow.seeMyAnalysis', locale === 'en'), ui('flow.changeSomething', locale === 'en')];
+    if (/\b(plantar|adicionar|incluir|quero|want|plant|add)\b/.test(normalize(text))) return keep([reply(ui('flow.forNowIUseWhatYou', locale === 'en'), ok)]);
+    return keep([reply(ui('flow.iDidNotUnderstandTapSee', locale === 'en'), ok)]);
   }
 
   switch (state.step) {
     case 'location': {
       const known = parseLocation(text);
-      if (known) return goTo({ ...state.draft, location: known }, locale, reply(pick(locale, `Anotado: ${known.label ?? `${known.latitude}, ${known.longitude}`}.`, `Noted: ${known.label ?? `${known.latitude}, ${known.longitude}`}.`)));
-      if (/^[\d\s.,;+\-−–°nsewNSEW]+$/.test(text)) return keep([reply(pick(locale, 'Essas coordenadas não parecem válidas.\nExemplo: -17.798, -50.919. Ou digite a cidade.', 'Those coordinates do not look valid.\nExample: -17.798, -50.919. Or type the city.'))]);
+      if (known) return goTo({ ...state.draft, location: known }, locale, reply(ui('flow.noted', locale === 'en', [known.label ?? `${known.latitude}, ${known.longitude}`])));
+      if (/^[\d\s.,;+\-−–°nsewNSEW]+$/.test(text)) return keep([reply(ui('flow.thoseCoordinatesDoNotLookValid', locale === 'en'))]);
       return keep([], [{ type: 'lookup', query: text }]);
     }
     case 'current': {
       const id = findCrop(text);
-      if (!id) return keep([reply(pick(locale, 'Não reconheci essa cultura.\nEscolha uma da lista.', 'I did not recognize that crop.\nPick one from the list.'), cropChips(locale))]);
-      return goTo({ ...state.draft, current: id }, locale, reply(pick(locale, `Anotado: ${crop(id, locale)}.`, `Noted: ${crop(id, locale)}.`)));
+      if (!id) return keep([reply(ui('flow.iDidNotRecognizeThatCrop', locale === 'en'), cropChips(locale))]);
+      return goTo({ ...state.draft, current: id }, locale, reply(ui('flow.noted', locale === 'en', [crop(id, locale)])));
     }
     case 'previous': {
       const id = findCrop(text);
-      if (id) return goTo({ ...state.draft, previous: id }, locale, reply(pick(locale, `Anotado: ${crop(id, locale)}.`, `Noted: ${crop(id, locale)}.`)));
-      if (isSkip(text)) return goTo({ ...state.draft, previous: null }, locale, reply(pick(locale, 'Tudo bem, sigo sem essa.', 'Fine, I will go without it.')));
-      return keep([reply(pick(locale, 'Não reconheci essa cultura.\nEscolha uma da lista ou toque em "pular".', 'I did not recognize that crop.\nPick one from the list or tap "skip".'), [...cropChips(locale), pick(locale, 'pular', 'skip')])]);
+      if (id) return goTo({ ...state.draft, previous: id }, locale, reply(ui('flow.noted', locale === 'en', [crop(id, locale)])));
+      if (isSkip(text)) return goTo({ ...state.draft, previous: null }, locale, reply(ui('flow.fineIWillGoWithoutIt', locale === 'en')));
+      return keep([reply(ui('flow.iDidNotRecognizeThatCrop2', locale === 'en'), [...cropChips(locale), ui('chatDemo.skip', locale === 'en')])]);
     }
     case 'soil': {
       if (state.draft.soil && isDone(text)) return goTo({ ...state.draft, soilDone: true }, locale);
       const answer = parseSoilAnswer(text);
       if (!answer) return keep([]);
-      if (answer.kind === 'none') return state.draft.soil ? goTo({ ...state.draft, soilDone: true }, locale) : goTo({ ...state.draft, soil: null }, locale, reply(pick(locale, 'Ótimo, nada de estranho no solo.', 'Good, nothing unusual in the soil.')));
+      if (answer.kind === 'none') return state.draft.soil ? goTo({ ...state.draft, soilDone: true }, locale) : goTo({ ...state.draft, soil: null }, locale, reply(ui('flow.goodNothingUnusualInTheSoil', locale === 'en')));
       return goTo({ ...state.draft, soil: mergeSoil(state.draft.soil, answer.observation), soilDone: false }, locale);
     }
   }
@@ -254,7 +255,7 @@ export function chooseSoil(state: ChatState, labels: string[], locale: Locale): 
   if (state.step !== 'soil') return { state, replies: [], effects: [] };
   let soil = state.draft.soil ?? undefined;
   for (const label of labels) { const answer = parseSoilAnswer(label); if (answer?.kind === 'observed') soil = mergeSoil(soil, answer.observation); }
-  if (!soil) return advance(state, pick(locale, 'Nada de estranho', 'Nothing unusual'), locale);
+  if (!soil) return advance(state, ui('flow.nothingUnusual', locale === 'en'), locale);
   return goTo({ ...state.draft, soil, soilDone: true }, locale);
 }
 
@@ -262,61 +263,61 @@ export function chooseSoil(state: ChatState, labels: string[], locale: Locale): 
 export function provideLocation(state: ChatState, matches: PlaceMatch[], query: string, locale: Locale): Turn {
   if (state.step !== 'location') return { state, replies: [], effects: [] };
   const label = (item: PlaceMatch) => `${item.name} (${item.uf})`;
-  if (matches.length === 0) return { state, replies: [reply(pick(locale, `Não encontrei "${query}".\nConfira a grafia ou digite cidade e estado, como Rio Verde, GO.`, `I could not find "${query}".\nCheck the spelling or type city and state, like Rio Verde, GO.`))], effects: [] };
-  if (matches.length > 1) return { state, replies: [reply(pick(locale, 'Achei mais de uma. Qual é a sua?', 'I found more than one. Which is yours?'), matches.map(label))], effects: [] };
+  if (matches.length === 0) return { state, replies: [reply(ui('flow.iCouldNotFindCheckThe', locale === 'en', [query]))], effects: [] };
+  if (matches.length > 1) return { state, replies: [reply(ui('flow.iFoundMoreThanOneWhich', locale === 'en'), matches.map(label))], effects: [] };
   const [place] = matches;
-  return goTo({ ...state.draft, location: { latitude: place.latitude, longitude: place.longitude, label: label(place) } }, locale, reply(pick(locale, `Anotado: ${label(place)}.`, `Noted: ${label(place)}.`)));
+  return goTo({ ...state.draft, location: { latitude: place.latitude, longitude: place.longitude, label: label(place) } }, locale, reply(ui('flow.noted', locale === 'en', [label(place)])));
 }
 
 export function lookupFailed(state: ChatState, locale: Locale): Turn {
-  return { state, replies: [reply(pick(locale, 'Não consegui buscar agora. Tente de novo.', 'I could not look it up right now. Try again.'))], effects: [] };
+  return { state, replies: [reply(ui('flow.iCouldNotLookItUp', locale === 'en'))], effects: [] };
 }
 
 /** A place picked on the explorer map (search, click or example) offered to the chat. */
 export type MapPlace = { latitude: number; longitude: number; label?: string };
 export const mapPlaceName = (place: MapPlace) => place.label ?? `${place.latitude.toFixed(4)}, ${place.longitude.toFixed(4)}`;
-export const mapChoices = (locale: Locale) => ({ yes: pick(locale, 'Sim, é aqui', 'Yes, it is here'), no: pick(locale, 'Não, vou digitar a cidade', 'No, I will type the city'), change: pick(locale, 'Sim, trocar o local', 'Yes, change the location'), keep: pick(locale, 'Não, manter', 'No, keep it') });
+export const mapChoices = (locale: Locale) => ({ yes: ui('flow.yesItIsHere', locale === 'en'), no: ui('flow.noIWillTypeTheCity', locale === 'en'), change: ui('flow.yesChangeTheLocation', locale === 'en'), keep: ui('flow.noKeepIt', locale === 'en') });
 
 /** João's single message when a map place arrives while the chat still waits for the city. */
 export function suggestMapPlace(place: MapPlace, locale: Locale): Reply {
   const { yes, no } = mapChoices(locale);
-  return reply(pick(locale, `Vi que você marcou **${mapPlaceName(place)}** no mapa. É aí a sua fazenda?`, `I saw you marked **${mapPlaceName(place)}** on the map. Is that where your farm is?`), [yes, no]);
+  return reply(ui('flow.iSawYouMarkedOnThe', locale === 'en', [mapPlaceName(place)]), [yes, no]);
 }
 
 /** After the location step: one small note, no reset; the buttons are shown apart from the current question's chips. */
 export function suggestMapChange(place: MapPlace, locale: Locale): Reply {
-  return reply(pick(locale, `Quer trocar o local para **${mapPlaceName(place)}**?`, `Do you want to change the location to **${mapPlaceName(place)}**?`));
+  return reply(ui('flow.doYouWantToChangeThe', locale === 'en', [mapPlaceName(place)]));
 }
 
 /** Uses the map place as the farm location, exactly like an answer typed in the chat, and moves on to the next open question. */
 export function acceptMapPlace(state: ChatState, place: MapPlace, locale: Locale): Turn {
   const location: PlaceResult = { latitude: place.latitude, longitude: place.longitude, ...(place.label ? { label: place.label } : {}) };
-  return goTo({ ...state.draft, location }, locale, reply(pick(locale, `Anotado: ${mapPlaceName(place)}.`, `Noted: ${mapPlaceName(place)}.`)));
+  return goTo({ ...state.draft, location }, locale, reply(ui('flow.noted', locale === 'en', [mapPlaceName(place)])));
 }
 
 /** Geolocation consent: João's first question when the place is not known yet. */
-export const geoChoices = (locale: Locale) => ({ yes: pick(locale, 'Sim, pode usar', 'Yes, go ahead'), no: pick(locale, 'Não, prefiro digitar', 'No, I prefer to type') });
+export const geoChoices = (locale: Locale) => ({ yes: ui('flow.yesGoAhead', locale === 'en'), no: ui('flow.noIPreferToType', locale === 'en') });
 
 export function geoGreeting(locale: Locale): Reply[] {
   const { yes, no } = geoChoices(locale);
-  return [greeting(locale)[0], reply(pick(locale, 'Posso usar a localização do seu aparelho para achar sua fazenda?\nO navegador vai pedir sua permissão. Você revisa as respostas antes de abrir a análise.', 'May I use your device location to find your farm?\nThe browser will ask for permission. You review your answers before opening the analysis.'), [yes, no])];
+  return [greeting(locale)[0], reply(ui('flow.mayIUseYourDeviceLocation', locale === 'en'), [yes, no])];
 }
 
 /** João's message once the device location arrived (the app draws the mini map under it). */
 export function geoFound(place: MapPlace, locale: Locale): Reply {
   const { yes, no } = mapChoices(locale);
-  return reply(pick(locale, `Achei você aqui: **${mapPlaceName(place)}**.\nÉ essa a localização da fazenda que você quer analisar?`, `I found you here: **${mapPlaceName(place)}**.\nIs this the farm location you want to analyze?`), [yes, no]);
+  return reply(ui('flow.iFoundYouHereIsThis', locale === 'en', [mapPlaceName(place)]), [yes, no]);
 }
 
 export type GeoFailure = 'unsupported' | 'denied' | 'unavailable' | 'timeout';
 /** Friendly fallback when the location could not be read or the user declined: the normal city question follows. */
 export function geoFallback(kind: GeoFailure | 'declined', locale: Locale): Reply[] {
   const lead = kind === 'declined'
-    ? pick(locale, 'Tudo bem, vamos pelo jeito tradicional.', 'Fine, let us do it the usual way.')
+    ? ui('flow.fineLetUsDoItThe', locale === 'en')
     : kind === 'denied'
-      ? pick(locale, 'Sem permissão de localização, tudo bem.', 'No location permission, that is fine.')
+      ? ui('flow.noLocationPermissionThatIsFine', locale === 'en')
       : kind === 'timeout'
-        ? pick(locale, 'Não consegui a localização a tempo.', 'I could not get the location in time.')
-        : pick(locale, 'Não consegui ler a localização do aparelho.', 'I could not read the device location.');
+        ? ui('flow.iCouldNotGetTheLocation', locale === 'en')
+        : ui('flow.iCouldNotReadTheDevice', locale === 'en');
   return [reply(lead), ...prompt('location', {}, locale)];
 }

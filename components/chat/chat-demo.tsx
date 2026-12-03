@@ -16,6 +16,7 @@ import { ChatMiniMap } from '@/components/chat/chat-mini-map';
 import { VoiceInputButton } from '@/components/chat/voice-input-button';
 import { CropConversationPicker } from '@/components/chat/crop-conversation-picker';
 import { crops } from '@/lib/catalog';
+import { ui } from '@/lib/ui-text';
 
 type Message = { id: number; role: 'bot' | 'user'; text: string; map?: MapPlace };
 const GEO_TIMEOUT_MS = 10000;
@@ -138,7 +139,7 @@ export function ChatDemo({ mapPoint = null, mapPolygon }: { mapPoint?: MapPlace 
     if (effect.type === 'restart') { const first = geoGreeting(locale); setMessages(asMessages(first)); setChips(first.at(-1)?.chips ?? []); setConsent(true); setOffer(undefined); setBusy(false); return; }
     if (effect.type === 'go') {
       const input = buildAnalysisInput(turn.state.draft);
-      if (!input) { addBot([{ text: en ? 'Something is missing in my notes. Say "restart" to begin again.' : 'Faltou algo nas minhas anotações. Diga "recomeçar" para começar de novo.' }]); setBusy(false); return; }
+      if (!input) { addBot([{ text: ui('chatDemo.somethingIsMissingInMyNotes', en) }]); setBusy(false); return; }
       saveDraft(input);
       persistAtlas(turn.state.draft.location, mapPolygonRef.current);
       if (effect.to !== 'farm') { router.push('/results'); return; }
@@ -154,7 +155,7 @@ export function ChatDemo({ mapPoint = null, mapPolygon }: { mapPoint?: MapPlace 
     const drawn = polygon && polygon.length >= 3;
     const boundary = drawn ? polygon : input.fieldBoundary ?? suggestedBoundary(location ?? input.location);
     const placeLabel = location?.label;
-    const name = placeLabel ? `${en ? 'Farm in' : 'Fazenda em'} ${placeLabel.replace(/\s*\(.*\)$/, '')}` : en ? 'My farm' : 'Minha fazenda';
+    const name = placeLabel ? `${ui('chatDemo.farmIn', en)} ${placeLabel.replace(/\s*\(.*\)$/, '')}` : ui('chatDemo.myFarm', en);
     try {
       const response = await fetch('/api/farm', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, ...(placeLabel ? { placeLabel } : {}), input: { ...input, fieldBoundary: boundary, fieldBoundaryOrigin: drawn || input.fieldBoundary ? 'drawn' : 'suggested' } }) });
       const body = await response.json() as { farm?: FarmRecord; message?: string };
@@ -163,7 +164,7 @@ export function ChatDemo({ mapPoint = null, mapPolygon }: { mapPoint?: MapPlace 
       router.push('/farm?chegada=1');
       router.refresh();
     } catch {
-      addBot([{ text: en ? 'I could not save your farm. Try the last step again.' : 'Não consegui salvar a sua fazenda. Tente o último passo de novo.' }]);
+      addBot([{ text: ui('chatDemo.iCouldNotSaveYourFarm', en) }]);
       setBusy(false);
     }
   };
@@ -211,7 +212,7 @@ export function ChatDemo({ mapPoint = null, mapPolygon }: { mapPoint?: MapPlace 
     setOffer(undefined);
     setMessages((current) => [...current, { id: nextId(), role: 'user', text: yes ? (kind === 'location' ? choices.yes : choices.change) : (kind === 'location' ? choices.no : choices.keep) }]);
     if (yes) { respond(acceptMapPlace(state, place, locale)); return; }
-    if (kind === 'location') respond({ state, replies: [{ text: en ? 'Fine. Type your city, or send latitude and longitude.' : 'Tudo bem. Digite a cidade ou envie latitude e longitude.' }], effects: [] });
+    if (kind === 'location') respond({ state, replies: [{ text: ui('chatDemo.fineTypeYourCityOrSend', en) }], effects: [] });
   };
 
   const send = (raw: string) => {
@@ -241,8 +242,8 @@ export function ChatDemo({ mapPoint = null, mapPolygon }: { mapPoint?: MapPlace 
   const togglePicker = (id: string) => setPicked((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   const finishPicker = () => {
     if (!picker || busy) return;
-    if (picker.kind === 'categories') { setMessages((current) => [...current, { id: nextId(), role: 'user', text: `${picked.length} ${en ? 'groups selected' : 'categorias selecionadas'}` }]); respond(chooseCategories(state, picked, locale)); return; }
-    if (picker.kind === 'crops') { setMessages((current) => [...current, { id: nextId(), role: 'user', text: picked.length ? picked.join(', ') : (en ? 'None of these' : 'Nenhuma dessas') }]); respond(chooseCategoryCrops(state, picked, locale)); }
+    if (picker.kind === 'categories') { setMessages((current) => [...current, { id: nextId(), role: 'user', text: `${picked.length} ${ui('chatDemo.groupsSelected', en)}` }]); respond(chooseCategories(state, picked, locale)); return; }
+    if (picker.kind === 'crops') { setMessages((current) => [...current, { id: nextId(), role: 'user', text: picked.length ? picked.join(', ') : (ui('chatDemo.noneOfThese', en)) }]); respond(chooseCategoryCrops(state, picked, locale)); }
   };
   const selectNext = (id: string) => {
     if (id === '__catalog__') { setCatalogOpen(true); return; }
@@ -252,7 +253,7 @@ export function ChatDemo({ mapPoint = null, mapPolygon }: { mapPoint?: MapPlace 
     setCatalogOpen(false);
     respond(state.step === 'nextPlanting' ? chooseNextPlanting(state, id, locale) : chooseCropForStep(state, id, locale));
   };
-  const skipPicker = () => { setMessages((current) => [...current, { id: nextId(), role: 'user', text: en ? 'skip' : 'pular' }]); setCatalogOpen(false); respond(chooseCropForStep(state, null, locale)); };
+  const skipPicker = () => { setMessages((current) => [...current, { id: nextId(), role: 'user', text: ui('chatDemo.skip', en) }]); setCatalogOpen(false); respond(chooseCropForStep(state, null, locale)); };
 
   const choosePlace = (place: PlaceMatch) => {
     if (busy) return;
@@ -271,39 +272,39 @@ export function ChatDemo({ mapPoint = null, mapPolygon }: { mapPoint?: MapPlace 
     else if (event.key === 'Escape') { event.preventDefault(); setDismissed(query); }
   };
 
-  return <section aria-label={en ? 'Farm conversation' : 'Conversa sobre a fazenda'} className="mx-auto -mt-6 flex h-[calc(100dvh-7rem)] min-h-[30rem] max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900/80 sm:mt-0 sm:h-[calc(100dvh-8rem)]">
+  return <section aria-label={ui('chatDemo.farmConversation', en)} className="mx-auto -mt-6 flex h-[calc(100dvh-7rem)] min-h-[30rem] max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900/80 sm:mt-0 sm:h-[calc(100dvh-8rem)]">
     <header className="flex items-center gap-3 border-b border-slate-700 bg-slate-900 px-4 py-3">
       <ChatAvatar size={44} />
-      <div className="min-w-0 flex-1"><h1 className="truncate text-base font-bold leading-tight">{ASSISTANT_NAME}</h1><p className="truncate text-xs text-slate-400">{en ? 'Plantaê assistant' : 'Assistente do Plantaê'}</p></div>
-      <button className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-600 px-3 text-sm font-semibold hover:border-lime-300" disabled={busy} type="button" onClick={() => send(en ? 'restart' : 'recomeçar')}><RotateCcw aria-hidden="true" size={15} /><span className="sr-only sm:not-sr-only">{en ? 'Restart' : 'Recomeçar'}</span></button>
+      <div className="min-w-0 flex-1"><h1 className="truncate text-base font-bold leading-tight">{ASSISTANT_NAME}</h1><p className="truncate text-xs text-slate-400">{ui('chatDemo.plantaeAssistant', en)}</p></div>
+      <button className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-600 px-3 text-sm font-semibold hover:border-lime-300" disabled={busy} type="button" onClick={() => send(ui('chatDemo.restart', en))}><RotateCcw aria-hidden="true" size={15} /><span className="sr-only sm:not-sr-only">{ui('chatDemo.restart2', en)}</span></button>
     </header>
     <ChatProgress state={state} />
-    <div aria-label={en ? 'Conversation' : 'Conversa'} aria-live="polite" className="flex-1 space-y-3 overflow-y-auto px-4 py-4" ref={logRef} role="log">
+    <div aria-label={ui('chatDemo.conversation', en)} aria-live="polite" className="flex-1 space-y-3 overflow-y-auto px-4 py-4" ref={logRef} role="log">
       {messages.map((message) => <div className={`flex ${message.role === 'user' ? 'justify-end' : 'items-end gap-2'}`} key={message.id}>
         {message.role === 'bot' ? <span aria-hidden="true" className="shrink-0"><ChatAvatar size={32} /></span> : null}
         <div className={`max-w-[85%] whitespace-pre-line rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${message.role === 'user' ? 'rounded-br-sm bg-lime-300 text-slate-950' : 'rounded-bl-sm border border-slate-700 bg-slate-800 text-slate-100'}`}><BubbleText bot={message.role === 'bot'} text={message.text} />{message.map ? <div className="mt-2 w-64 max-w-full sm:w-80"><ChatMiniMap place={message.map} /></div> : null}</div>
       </div>)}
-      {busy ? <div className="flex items-end gap-2" role="status"><span aria-hidden="true" className="shrink-0"><ChatAvatar size={32} /></span><span className="chat-typing rounded-2xl rounded-bl-sm border border-slate-700 bg-slate-800 px-4 py-3"><span className="sr-only">{en ? 'Typing…' : 'Digitando…'}</span><i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" /></span></div> : null}
+      {busy ? <div className="flex items-end gap-2" role="status"><span aria-hidden="true" className="shrink-0"><ChatAvatar size={32} /></span><span className="chat-typing rounded-2xl rounded-bl-sm border border-slate-700 bg-slate-800 px-4 py-3"><span className="sr-only">{ui('chatDemo.typing', en)}</span><i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" /></span></div> : null}
     </div>
-    {picker && !busy ? <CropConversationPicker locale={locale} picker={picker} selected={picked} disabled={busy} onChoose={selectNext} onSkip={skipPicker} onContinue={finishPicker} onToggle={togglePicker} /> : suggestions.length ? <ul aria-label={en ? 'City suggestions' : 'Sugestões de cidades'} className="max-h-56 overflow-y-auto border-t border-slate-700 bg-slate-900 py-1" id="place-suggestions" role="listbox">
+    {picker && !busy ? <CropConversationPicker locale={locale} picker={picker} selected={picked} disabled={busy} onChoose={selectNext} onSkip={skipPicker} onContinue={finishPicker} onToggle={togglePicker} /> : suggestions.length ? <ul aria-label={ui('chatDemo.citySuggestions', en)} className="max-h-56 overflow-y-auto border-t border-slate-700 bg-slate-900 py-1" id="place-suggestions" role="listbox">
       {suggestions.map((place, index) => <li aria-selected={index === activeIndex} id={`place-${place.code}`} key={place.code} role="option">
         <button className={`flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm ${index === activeIndex ? 'bg-lime-300/15' : 'hover:bg-slate-800'}`} tabIndex={-1} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => choosePlace(place)}><MapPin aria-hidden="true" className="shrink-0 text-lime-300" size={16} /><span className="font-semibold">{place.name}</span><span className="text-slate-400">· {place.uf}</span></button>
       </li>)}
-    </ul> : chips.length && !busy ? <div aria-label={multi ? (en ? 'Tick all that apply' : 'Marque todas que valem') : (en ? 'Quick replies' : 'Respostas rápidas')} className="border-t border-slate-800 px-4 pb-1 pt-3" role="group">
+    </ul> : chips.length && !busy ? <div aria-label={multi ? (ui('chatDemo.tickAllThatApply', en)) : (ui('chatDemo.quickReplies', en))} className="border-t border-slate-800 px-4 pb-1 pt-3" role="group">
       <div className="flex max-h-32 flex-wrap gap-2 overflow-y-auto">{chips.map((chip) => multi
         ? <button aria-pressed={picked.includes(chip)} className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold ${picked.includes(chip) ? 'border-lime-300 bg-lime-300 text-slate-950' : 'border-lime-300/60 text-lime-100 hover:bg-lime-300/10'}`} key={chip} type="button" onClick={() => togglePick(chip)}>{picked.includes(chip) ? <Check aria-hidden="true" size={14} /> : null}{chip}</button>
         : <button className="min-h-10 rounded-full border border-lime-300/60 px-4 text-sm font-semibold text-lime-100 hover:bg-lime-300/10" key={chip} type="button" onClick={() => send(chip)}>{chip}</button>)}</div>
       {multi ? <button className="mt-3 min-h-11 w-full rounded-lg bg-lime-300 px-4 text-sm font-bold text-slate-950 hover:bg-lime-200" type="button" onClick={finishPicks}>{picked.length ? copy.chatPicker.continueWith(picked.length) : multi.finishLabel}</button> : null}
     </div> : null}
-    {offer?.kind === 'change' && !busy ? <div aria-label={en ? 'Change location' : 'Trocar local'} className="flex flex-wrap gap-2 border-t border-slate-800 px-4 pb-1 pt-3" role="group">
+    {offer?.kind === 'change' && !busy ? <div aria-label={ui('chatDemo.changeLocation', en)} className="flex flex-wrap gap-2 border-t border-slate-800 px-4 pb-1 pt-3" role="group">
       <button className="min-h-10 rounded-full border border-lime-300/60 px-4 text-sm font-semibold text-lime-100 hover:bg-lime-300/10" type="button" onClick={() => answerOffer(true)}>{mapChoices(locale).change}</button>
       <button className="min-h-10 rounded-full border border-slate-600 px-4 text-sm font-semibold text-slate-200 hover:bg-slate-800" type="button" onClick={() => answerOffer(false)}>{mapChoices(locale).keep}</button>
     </div> : null}
     <form className="flex items-center gap-2 border-t border-slate-700 p-3" onSubmit={onSubmit}>
-      <label className="sr-only" htmlFor="chat-input">{en ? 'Your message' : 'Sua mensagem'}</label>
-      <input aria-activedescendant={activeIndex >= 0 ? `place-${suggestions[activeIndex].code}` : undefined} aria-autocomplete={state.step === 'location' ? 'list' : undefined} aria-controls={suggestions.length ? 'place-suggestions' : undefined} aria-expanded={state.step === 'location' ? suggestions.length > 0 : undefined} autoComplete="off" className="min-h-11 flex-1 rounded-lg border border-slate-600 bg-slate-950 px-3 text-base text-slate-100 placeholder:text-slate-500 focus:border-lime-300 focus:outline-none focus:ring-2 focus:ring-lime-300/30" disabled={busy} id="chat-input" onChange={(event) => setText(event.target.value)} onKeyDown={onKeyDown} placeholder={state.step === 'location' ? (en ? 'Type your city…' : 'Digite sua cidade…') : (en ? 'Type your answer…' : 'Digite sua resposta…')} role={state.step === 'location' ? 'combobox' : undefined} value={text} />
+      <label className="sr-only" htmlFor="chat-input">{ui('chatDemo.yourMessage', en)}</label>
+      <input aria-activedescendant={activeIndex >= 0 ? `place-${suggestions[activeIndex].code}` : undefined} aria-autocomplete={state.step === 'location' ? 'list' : undefined} aria-controls={suggestions.length ? 'place-suggestions' : undefined} aria-expanded={state.step === 'location' ? suggestions.length > 0 : undefined} autoComplete="off" className="min-h-11 flex-1 rounded-lg border border-slate-600 bg-slate-950 px-3 text-base text-slate-100 placeholder:text-slate-500 focus:border-lime-300 focus:outline-none focus:ring-2 focus:ring-lime-300/30" disabled={busy} id="chat-input" onChange={(event) => setText(event.target.value)} onKeyDown={onKeyDown} placeholder={state.step === 'location' ? (ui('chatDemo.typeYourCity', en)) : (ui('chatDemo.typeYourAnswer', en))} role={state.step === 'location' ? 'combobox' : undefined} value={text} />
       <VoiceInputButton copy={copy.voice} disabled={busy} locale={locale} onAvailabilityChange={setVoiceAvailable} onTranscript={(transcript) => setText((current) => current.trim() ? `${current.trim()} ${transcript}` : transcript)} />
-      <button aria-label={en ? 'Send' : 'Enviar'} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-lime-300 text-slate-950 hover:bg-lime-200 disabled:opacity-50" disabled={busy || !text.trim()} type="submit"><SendHorizontal aria-hidden="true" size={18} /></button>
+      <button aria-label={ui('chatDemo.send', en)} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-lime-300 text-slate-950 hover:bg-lime-200 disabled:opacity-50" disabled={busy || !text.trim()} type="submit"><SendHorizontal aria-hidden="true" size={18} /></button>
     </form>
     {voiceAvailable && messages.length <= 3 ? <p className="px-4 pb-3 text-xs text-slate-400">{copy.chatPicker.voiceHint}</p> : null}
   </section>;

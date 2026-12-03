@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useLocale } from '@/components/locale-provider';
 import type { Tone } from '@/components/results2/drawer';
+import { ui } from '@/lib/ui-text';
 
 export const MONTH_NAMES = { 'pt-BR': ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] } as const;
 const MONTH_INITIALS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
@@ -55,7 +56,7 @@ export function MonthStrip({ cells, ring, onLabel, offLabel, ndLabel, ariaLabel 
       <li><i aria-hidden="true" className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm bg-cyan-300 align-middle" />{onLabel}</li>
       <li><i aria-hidden="true" className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm bg-amber-300 align-middle" />{offLabel}</li>
       <li><i aria-hidden="true" className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm bg-slate-600 align-middle" />{ndLabel}</li>
-      {ring ? <li><i aria-hidden="true" className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm ring-2 ring-lime-300 align-middle" />{locale === 'en' ? 'Planting month' : 'Mês de plantio'}</li> : null}
+      {ring ? <li><i aria-hidden="true" className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm ring-2 ring-lime-300 align-middle" />{ui('registrationSummary.plantingMonth', locale === 'en')}</li> : null}
     </ul>
   </div>;
 }
@@ -69,14 +70,14 @@ export function WaterVisual({ balance }: { balance: Array<number | null> }) {
   const W = 360; const H = 170; const left = 34; const top = 14; const bottom = 24; const plot = H - top - bottom; const slot = (W - left - 8) / 12;
   const step = Math.ceil(Math.max(...known.map(Math.abs), 50) / 50) * 50; const mid = top + plot / 2; const scale = (plot / 2) / step;
   return <div>
-    <svg aria-label={en ? 'Monthly water indicator: rain minus reference evapotranspiration, in millimetres. The table below lists every value.' : 'Indicador mensal de água: chuva menos evapotranspiração de referência, em milímetros. A tabela abaixo lista cada valor.'} className="w-full" role="img" viewBox={`0 0 ${W} ${H}`}>
+    <svg aria-label={ui('visuals.monthlyWaterIndicatorRainMinusReference', en)} className="w-full" role="img" viewBox={`0 0 ${W} ${H}`}>
       {[-1, 0, 1].map((k) => <g key={k}><line stroke="#fdf6e3" strokeOpacity={k === 0 ? 0.5 : 0.12} x1={left} x2={W - 8} y1={mid - k * step * scale} y2={mid - k * step * scale} /><text fill="#9fb09a" fontSize="9" textAnchor="end" x={left - 5} y={mid - k * step * scale + 3}>{k * step}</text></g>)}
       <text fill="#9fb09a" fontSize="9" fontWeight="700" textAnchor="end" x={left - 5} y="9">mm</text>
       {balance.map((value, i) => { const h = value === null ? 0 : Math.abs(value) * scale; return <g key={i}>
         {value === null ? <text fill="#7c8a77" fontSize="8" textAnchor="middle" x={left + i * slot + slot / 2} y={mid - 3}>N/D</text> : <rect fill={value >= 0 ? '#67d6f0' : '#f0b84a'} height={h} opacity="0.88" rx="2" width={slot - 8} x={left + i * slot + 4} y={value >= 0 ? mid - h : mid}><title>{`${names[i]}: ${value > 0 ? '+' : ''}${value} mm`}</title></rect>}
         <text fill="#9fb09a" fontSize="10" textAnchor="middle" x={left + i * slot + slot / 2} y={H - 8}>{MONTH_INITIALS[i]}</text></g>; })}
     </svg>
-    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300"><li><i aria-hidden="true" className="mr-1.5 inline-block h-3 w-3 rounded-sm bg-cyan-300 align-middle" />{en ? 'Rain above the evaporation' : 'Chuva acima da evaporação'}</li><li><i aria-hidden="true" className="mr-1.5 inline-block h-3 w-3 rounded-sm bg-amber-300 align-middle" />{en ? 'Evaporation above the rain' : 'Evaporação acima da chuva'}</li></ul>
+    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300"><li><i aria-hidden="true" className="mr-1.5 inline-block h-3 w-3 rounded-sm bg-cyan-300 align-middle" />{ui('visuals.rainAboveTheEvaporation', en)}</li><li><i aria-hidden="true" className="mr-1.5 inline-block h-3 w-3 rounded-sm bg-amber-300 align-middle" />{ui('visuals.evaporationAboveTheRain', en)}</li></ul>
   </div>;
 }
 
@@ -84,12 +85,12 @@ export function WaterVisual({ balance }: { balance: Array<number | null> }) {
 export function RangeGauge({ label, range, value, unit, sprite }: { label: string; range: { min: number; max: number } | null; value: number | null | undefined; unit: string; sprite?: ReactNode }) {
   const { locale } = useLocale();
   const en = locale === 'en';
-  if (!range) return <div className="rounded-lg border border-slate-700 bg-slate-950/40 p-3 text-sm"><p className="flex items-center gap-2 font-semibold">{sprite}{label}</p><p className="mt-1 text-slate-400">N/D · {en ? 'no documented range' : 'sem faixa documentada'}</p></div>;
+  if (!range) return <div className="rounded-lg border border-slate-700 bg-slate-950/40 p-3 text-sm"><p className="flex items-center gap-2 font-semibold">{sprite}{label}</p><p className="mt-1 text-slate-400">N/D · {ui('visuals.noDocumentedRange', en)}</p></div>;
   const hasValue = value !== null && value !== undefined;
   const lo = Math.min(range.min, hasValue ? value : range.min) - 4; const hi = Math.max(range.max, hasValue ? value : range.max) + 4;
   const pct = (x: number) => ((x - lo) / (hi - lo)) * 100;
   const inside = hasValue && value >= range.min && value <= range.max;
-  const text = hasValue ? (en ? `${value} ${unit}, ${inside ? 'inside' : 'outside'} the documented range ${range.min}–${range.max} ${unit}` : `${value} ${unit}, ${inside ? 'dentro da' : 'fora da'} faixa documentada ${range.min}–${range.max} ${unit}`) : (en ? `documented range ${range.min}–${range.max} ${unit}; no reading` : `faixa documentada ${range.min}–${range.max} ${unit}; sem leitura`);
+  const text = hasValue ? (ui('visuals.theDocumentedRange', en, [value, unit, inside ? 'inside' : 'outside', range.min, range.max, inside ? 'dentro da' : 'fora da'])) : (ui('visuals.documentedRangeNoReading', en, [range.min, range.max, unit]));
   return <div className="rounded-lg border border-slate-700 bg-slate-950/40 p-3">
     <p className="flex items-center gap-2 text-sm font-semibold">{sprite}{label}</p>
     <div aria-label={`${label}: ${text}`} className="relative mt-3 h-6" role="img">

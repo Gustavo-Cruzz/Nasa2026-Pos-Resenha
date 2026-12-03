@@ -1,6 +1,7 @@
 import type { NasaInsight } from '@/lib/engine/types';
 import type { WaterBalanceMonth } from '@/lib/climate/indicators';
 import { cropDisplayName } from '@/lib/presentation';
+import { ui } from '@/lib/ui-text';
 
 type Locale = 'pt-BR' | 'en';
 type ScenarioId = 'A' | 'B' | 'C';
@@ -93,13 +94,11 @@ export function formatMonths(months: number[], locale: Locale): string {
   return groups.map((group) => group.length === 1 ? monthLabel(group[0], locale) : `${monthLabel(group[0], locale)}–${monthLabel(group[group.length - 1], locale)}`).join(', ');
 }
 
-const num = (value: number, locale: Locale) => value.toLocaleString(locale === 'en' ? 'en-US' : 'pt-BR', { maximumFractionDigits: 1 });
-const label = (ref: ScenarioMonth, locale: Locale) => `${cropDisplayName(ref.cropId, ref.cropName, locale) || 'N/D'} (${locale === 'en' ? 'scenario' : 'cenário'} ${ref.scenarioId})`;
+const num = (value: number, locale: Locale) => value.toLocaleString((locale === 'en' ? 'en-US' : 'pt-BR'), { maximumFractionDigits: 1 });
+const label = (ref: ScenarioMonth, locale: Locale) => `${cropDisplayName(ref.cropId, ref.cropName, locale) || 'N/D'} (${ui('season.scenario', locale === 'en')} ${ref.scenarioId})`;
 const range = (ref: ScenarioMonth) => `${ref.rangeC.min}–${ref.rangeC.max} °C`;
 
-export const seasonCaveat = (locale: Locale) => locale === 'en'
-  ? 'Historical NASA POWER readings compared with documented ranges and a climate water balance (precipitation minus FAO-56 ET0). Exploration only: not a forecast, recommendation, irrigation need or crop water use.'
-  : 'Leituras históricas NASA POWER comparadas com faixas documentadas e um balanço hídrico climático (chuva menos ET0 FAO-56). Apenas exploração: não é previsão, recomendação, necessidade de irrigação nem consumo da cultura.';
+export const seasonCaveat = (locale: Locale) => ui('season.historicalNasaPowerReadingsComparedWith', locale === 'en');
 
 /** Plain-language insight with the NASA value, the documented range and the rule always visible. */
 export function describeSeasonInsight(insight: SeasonInsight, locale: Locale): { title: string; detail: string } {
@@ -107,22 +106,22 @@ export function describeSeasonInsight(insight: SeasonInsight, locale: Locale): {
   switch (insight.kind) {
     case 'thermal_contrast': {
       const month = monthLabel(insight.month, locale);
-      const attention = insight.attention.map((ref) => `${label(ref, locale)} ${en ? 'outside' : 'fora de'} ${range(ref)}`).join('; ');
-      const compatible = insight.compatible.map((ref) => `${label(ref, locale)} ${en ? 'inside' : 'dentro de'} ${range(ref)}`).join('; ');
-      return { title: en ? `${month}: the hypotheses diverge on temperature` : `${month}: as hipóteses divergem na temperatura`, detail: `${en ? 'NASA POWER median' : 'Mediana NASA POWER'} ${num(insight.valueC, locale)} °C — ${attention}. ${compatible}.` };
+      const attention = insight.attention.map((ref) => `${label(ref, locale)} ${ui('season.outside', en)} ${range(ref)}`).join('; ');
+      const compatible = insight.compatible.map((ref) => `${label(ref, locale)} ${ui('season.inside', en)} ${range(ref)}`).join('; ');
+      return { title: ui('season.theHypothesesDivergeOnTemperature', en, [month]), detail: `${ui('season.nasaPowerMedian', en)} ${num(insight.valueC, locale)} °C — ${attention}. ${compatible}.` };
     }
     case 'thermal_margin': {
       const month = monthLabel(insight.month, locale);
-      return { title: en ? `${month}: ${label(insight.tightest, locale)} has the smallest thermal margin` : `${month}: ${label(insight.tightest, locale)} tem a menor margem térmica`, detail: en ? `NASA POWER median ${num(insight.valueC, locale)} °C. Margin to the nearest edge of the documented range: ${num(insight.tightest.marginC, locale)} °C for ${label(insight.tightest, locale)} (${range(insight.tightest)}) vs. ${num(insight.roomiest.marginC, locale)} °C for ${label(insight.roomiest, locale)} (${range(insight.roomiest)}).` : `Mediana NASA POWER ${num(insight.valueC, locale)} °C. Margem até o limite mais próximo da faixa documentada: ${num(insight.tightest.marginC, locale)} °C para ${label(insight.tightest, locale)} (${range(insight.tightest)}) contra ${num(insight.roomiest.marginC, locale)} °C para ${label(insight.roomiest, locale)} (${range(insight.roomiest)}).` };
+      return { title: ui('season.hasTheSmallestThermalMargin', en, [month, label(insight.tightest, locale)]), detail: ui('season.nasaPowerMedianCMarginTo', en, [num(insight.valueC, locale), num(insight.tightest.marginC, locale), label(insight.tightest, locale), range(insight.tightest), num(insight.roomiest.marginC, locale), label(insight.roomiest, locale), range(insight.roomiest)]) };
     }
     case 'water_deficit': {
       const worst = `${monthLabel(insight.worstMonth, locale)} (${num(insight.worstBalanceMm, locale)} mm)`;
-      const planting = insight.plantingMonthBalanceMm === null ? '' : en ? ` In the planting month the median balance is ${num(insight.plantingMonthBalanceMm, locale)} mm.` : ` No mês de plantio o balanço mediano é ${num(insight.plantingMonthBalanceMm, locale)} mm.`;
-      return { title: en ? `Climate water deficit in ${formatMonths(insight.months, locale)}` : `Déficit hídrico climático em ${formatMonths(insight.months, locale)}`, detail: en ? `Median precipitation is below FAO-56 ET0; largest gap in ${worst}.${planting}` : `A chuva mediana fica abaixo da ET0 FAO-56; maior diferença em ${worst}.${planting}` };
+      const planting = insight.plantingMonthBalanceMm === null ? '' : ui('season.inThePlantingMonthTheMedian', en, [num(insight.plantingMonthBalanceMm, locale)]);
+      return { title: ui('season.climateWaterDeficitIn', en, [formatMonths(insight.months, locale)]), detail: ui('season.medianPrecipitationIsBelowFao56', en, [worst, planting]) };
     }
     case 'no_reading':
       return insight.reason === 'climate'
-        ? { title: en ? 'No NASA reading to compare' : 'Sem leitura NASA para comparar', detail: en ? 'Historical climate is unavailable for this point; nothing is treated as fine (N/D).' : 'O clima histórico está indisponível neste ponto; nada é tratado como ok (N/D).' }
-        : { title: en ? 'No documented thermal range to compare' : 'Sem faixa térmica documentada para comparar', detail: en ? 'The hypotheses have no documented thermal range; temperature alone does not become a decision (N/D).' : 'As hipóteses não têm faixa térmica documentada; só a temperatura não vira decisão (N/D).' };
+        ? { title: ui('season.noNasaReadingToCompare', en), detail: ui('season.historicalClimateIsUnavailableForThis', en) }
+        : { title: ui('season.noDocumentedThermalRangeToCompare', en), detail: ui('season.theHypothesesHaveNoDocumentedThermal', en) };
   }
 }

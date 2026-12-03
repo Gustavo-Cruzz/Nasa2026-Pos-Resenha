@@ -7,6 +7,7 @@ import { t } from '@/components/catalog/catalog-text';
 import { CropDetail } from '@/components/catalog/crop-detail';
 import { useLocale } from '@/components/locale-provider';
 import { crops } from '@/lib/catalog';
+import { ui } from '@/lib/ui-text';
 
 type Filter = 'all' | 'commercial' | 'cover' | 'forage';
 const filters: Filter[] = ['all', 'commercial', 'cover', 'forage'];
@@ -14,7 +15,7 @@ const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCa
 
 export function CatalogView() {
   const { locale } = useLocale();
-  const loc = locale === 'en' ? 'en' : 'pt-BR';
+  const loc = (locale === 'en' ? 'en' : 'pt-BR');
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [blooming, setBlooming] = useState<string | null>(null);

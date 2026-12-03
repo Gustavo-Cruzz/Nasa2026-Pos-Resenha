@@ -7,6 +7,7 @@ import { composeFarmScene, FARM_BASE } from '@/lib/future-farm/composer';
 import type { DemoScene } from '@/lib/future-farm/demo';
 import { MONTH_ABBR } from '@/lib/engine/slot-season';
 import type { CycleWeather, FarmCycleView, ScenarioId } from '@/lib/future-farm/types';
+import { ui } from '@/lib/ui-text';
 
 const query = '(prefers-reduced-motion: reduce)';
 function subscribeMotion(callback: () => void) {
@@ -22,11 +23,9 @@ export function usePrefersReducedMotion(): boolean {
 
 export function sceneAlt(cycle: FarmCycleView, scenarioId: ScenarioId, en: boolean): string {
   const names = cycle.crops.map((crop) => crop.label);
-  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} ${en ? 'and' : 'e'} ${names.at(-1)}` : names[0] ?? (en ? 'no crop' : 'nenhuma cultura');
-  const layout = names.length > 1 ? (en ? ' in schematic alternating rows' : ' em linhas alternadas esquemáticas') : '';
-  return en
-    ? `Illustration of farm scenario ${scenarioId}, cycle ${cycle.index + 1}, with ${list}${layout}. Illustrative only; no predictive meaning.`
-    : `Ilustração da fazenda do cenário ${scenarioId}, ciclo ${cycle.index + 1}, com ${list}${layout}. Apenas ilustrativa; sem significado preditivo.`;
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} ${ui('farmScene.and', en)} ${names.at(-1)}` : names[0] ?? (ui('farmScene.noCrop', en));
+  const layout = names.length > 1 ? (ui('farmScene.inSchematicAlternatingRows', en)) : '';
+  return ui('farmScene.illustrationOfFarmScenarioCycleWith', en, [scenarioId, cycle.index + 1, list, layout]);
 }
 
 export type SceneHighlight = 'strength' | 'attention' | 'missing';
@@ -67,7 +66,7 @@ function FarmSceneInner({ cycle, scenarioId, reducedMotion, paused, en, demoScen
   const animate = !reducedMotion && !paused;
   const alt = sceneAlt(cycle, scenarioId, en);
   const layout = useMemo(() => composeFarmScene(cycle.crops), [cycle.crops]);
-  const copy = futureFarmCopy(en ? 'en' : 'pt-BR');
+  const copy = futureFarmCopy((en ? 'en' : 'pt-BR'));
   const months = useMemo(() => cycle.climate?.months ?? [], [cycle.climate]);
   const [selected, setSelected] = useState(0);
   const [manual, setManual] = useState(false);
@@ -92,7 +91,7 @@ function FarmSceneInner({ cycle, scenarioId, reducedMotion, paused, en, demoScen
       </div> : null}
       {highlight ? <HighlightOverlay animate={!reducedMotion} en={en} kind={highlight} /> : null}
     </div>
-    {months.length ? <div aria-label={en ? 'Scene weather by month (historical medians)' : 'Clima da cena por mês (medianas históricas)'} className="ffs-strip" data-testid="farm-month-strip" role="group">
+    {months.length ? <div aria-label={ui('farmScene.sceneWeatherByMonthHistoricalMedians', en)} className="ffs-strip" data-testid="farm-month-strip" role="group">
       {months.map((item, index) => {
         const detail = copy.monthWeatherDetail(item);
         const name = copy.weatherName[item.weather];
@@ -104,13 +103,13 @@ function FarmSceneInner({ cycle, scenarioId, reducedMotion, paused, en, demoScen
         </button>;
       })}
     </div> : null}
-    {caption ? <p className="mt-2 text-sm text-slate-200" data-testid="farm-weather-caption">{current ? `${copy.monthWeatherDetail(current)}. ` : ''}{demoScene ? '' : caption}{cycle.climate?.waterBalanceMm != null ? ` ${en ? 'Window' : 'Janela'} P−ET0: ${Number(cycle.climate.waterBalanceMm.toFixed(0))} mm.` : ''}</p> : null}
+    {caption ? <p className="mt-2 text-sm text-slate-200" data-testid="farm-weather-caption">{current ? `${copy.monthWeatherDetail(current)}. ` : ''}{demoScene ? '' : caption}{cycle.climate?.waterBalanceMm != null ? ` ${ui('farmScene.window', en)} P−ET0: ${Number(cycle.climate.waterBalanceMm.toFixed(0))} mm.` : ''}</p> : null}
     {demoScene && cycle.climate?.waterDetail ? <p className="mt-1 text-xs text-amber-200" data-testid="farm-weather-demo-note">{cycle.climate.waterDetail}</p> : null}
-    <figcaption className="mt-2 flex flex-wrap gap-2" aria-label={en ? 'Crops shown in the scene' : 'Culturas exibidas na cena'}>
+    <figcaption className="mt-2 flex flex-wrap gap-2" aria-label={ui('farmScene.cropsShownInTheScene', en)}>
       {layout.legend.map((item) => <span className="inline-flex items-center gap-2 rounded-lg border border-slate-600 bg-slate-900 px-2 py-1 text-sm" data-testid="scene-legend-item" key={item.cropId}>
         <span aria-hidden="true" className="inline-block h-7 w-7 bg-contain bg-center bg-no-repeat [image-rendering:pixelated]" style={{ backgroundImage: `url(${item.src})` }} />
         <b>{item.label}</b>
-        <span className="text-xs text-slate-300">{item.role === 'intercrop' ? (en ? 'intercrop' : 'consórcio') : (en ? 'main crop' : 'cultura principal')}{layout.legend.length > 1 ? ` · ${en ? 'rows' : 'linhas'} ${item.rows.map((row) => row + 1).join(', ')}` : ''}{item.generic ? ` · ${en ? 'generic sprite' : 'sprite genérico'}` : ''}</span>
+        <span className="text-xs text-slate-300">{item.role === 'intercrop' ? (ui('farmScene.intercrop', en)) : (ui('farmScene.mainCrop', en))}{layout.legend.length > 1 ? ` · ${ui('farmScene.rows', en)} ${item.rows.map((row) => row + 1).join(', ')}` : ''}{item.generic ? ` · ${ui('farmScene.genericSprite', en)}` : ''}</span>
       </span>)}
     </figcaption>
   </figure>;

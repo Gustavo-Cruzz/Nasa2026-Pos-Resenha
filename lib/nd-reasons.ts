@@ -1,15 +1,16 @@
 import type { AnalysisResult, Rotation, SoilHealthIndicator } from '@/lib/engine/types';
 import type { Locale } from '@/lib/i18n';
+import { ui } from '@/lib/ui-text';
 
 export type NdReason = { code: string; reason: string; action: string };
 const t = (locale: Locale, pt: string, en: string) => locale === 'en' ? en : pt;
 
 export function soilHealthNdReason(item: SoilHealthIndicator, rotation: Rotation, locale: Locale): NdReason | null {
   if (item.state !== 'unknown') return null;
-  if (item.id === 'nitrogen_fixation_potential') return { code: 'nitrogen_evidence_missing', reason: t(locale, 'Nenhuma cultura desta sequência tem fixação de N documentada; família botânica não comprova fixação.', 'No crop in this sequence has documented N fixation; botanical family alone does not prove fixation.'), action: t(locale, 'Confira as fontes da cultura no catálogo.', 'Check the crop sources in the catalog.') };
+  if (item.id === 'nitrogen_fixation_potential') return { code: 'nitrogen_evidence_missing', reason: ui('ndReasons.noCropInThisSequenceHas', locale === 'en'), action: ui('ndReasons.checkTheCropSourcesInThe', locale === 'en') };
   if (item.id === 'bare_soil_interval') {
     const missing = rotation.bareSoil?.missing ?? [];
-    if (missing.includes('cycle_context_confirmation')) return { code: 'cycle_context_confirmation', reason: t(locale, 'Falta confirmar o contexto e os marcos da duração exploratória em um ou mais slots.', 'One or more slots need confirmation of the context and events of the exploratory duration.'), action: t(locale, 'No Laboratório, revise a referência de cada cultura e confirme o contexto aplicável.', 'In the Laboratory, review each crop reference and confirm its applicable context.') };
+    if (missing.includes('cycle_context_confirmation')) return { code: 'cycle_context_confirmation', reason: ui('ndReasons.oneOrMoreSlotsNeedConfirmation', locale === 'en'), action: ui('ndReasons.inTheLaboratoryReviewEachCrop', locale === 'en') };
     const slots = missing.includes('unconfigured_lab_slots'); const month = missing.includes('safrinha_start_month');
     return { code: slots ? 'bare_slots_missing' : month ? 'bare_start_missing' : 'bare_window_missing', reason: t(locale, slots ? 'Faltam culturas em um ou mais dos quatro slots.' : month ? 'Falta o mês de início da safrinha.' : 'Não foi possível formar todas as janelas de cultivo.', slots ? 'One or more of the four crop slots are empty.' : month ? 'The second-crop start month is missing.' : 'Not all crop windows could be formed.'), action: t(locale, slots ? 'Complete os quatro slots no Laboratório.' : month ? 'Informe o mês de início da safrinha no Histórico da fazenda.' : 'Confira culturas e meses no Laboratório e no Histórico da fazenda.', slots ? 'Complete the four slots in the Laboratory.' : month ? 'Enter the second-crop start month in Farm History.' : 'Check crops and months in the Laboratory and Farm History.') };
   }
@@ -35,8 +36,8 @@ export function regionalNdReasons(data: AnalysisResult, locale: Locale): NdReaso
       insufficient_coverage: ['Série MODIS municipal com cobertura insuficiente.', 'Municipal MODIS series has insufficient coverage.'],
       unavailable: ['Ponto municipal sem observações MODIS válidas (por exemplo, sobre água).', 'Municipal point has no valid MODIS observations (for example, over water).'],
     };
-    reasons.push({ code: `ndvi_${code}`, reason: t(locale, ...detail[code]), action: t(locale, 'Confira o município e a qualidade da fonte; NDVI municipal não mede a fazenda.', 'Check the municipality and source quality; municipal NDVI does not measure the farm.') });
+    reasons.push({ code: `ndvi_${code}`, reason: t(locale, ...detail[code]), action: ui('ndReasons.checkTheMunicipalityAndSourceQuality', locale === 'en') });
   }
-  if (!data.regionalContext.zarc) reasons.push({ code: data.regionalContext.municipality ? 'zarc_safra_missing' : 'zarc_municipality_missing', reason: data.regionalContext.municipality ? t(locale, 'Não há tabela ZARC processada para este município e safra.', 'No processed ZARC table is available for this municipality and crop year.') : t(locale, 'Sem município IBGE resolvido, o ZARC municipal não se aplica.', 'Without a resolved IBGE municipality, municipal ZARC does not apply.'), action: t(locale, 'Confira município, safra e tabelas oficiais; ausência não significa inaptidão.', 'Check municipality, crop year and official tables; absence does not mean unsuitable.') });
+  if (!data.regionalContext.zarc) reasons.push({ code: data.regionalContext.municipality ? 'zarc_safra_missing' : 'zarc_municipality_missing', reason: data.regionalContext.municipality ? ui('ndReasons.noProcessedZarcTableIsAvailable', locale === 'en') : ui('ndReasons.withoutAResolvedIbgeMunicipalityMunicipa', locale === 'en'), action: ui('ndReasons.checkMunicipalityCropYearAndOfficial', locale === 'en') });
   return reasons;
 }

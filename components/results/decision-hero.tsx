@@ -9,6 +9,7 @@ import { StatusCharacter } from '@/components/pixel/status-character';
 import { useLocale } from '@/components/locale-provider';
 import { cropDisplayName } from '@/lib/presentation';
 import { deriveRotationCalendar, deriveSeasonInsights, describeSeasonInsight } from '@/lib/engine/season';
+import { ui } from '@/lib/ui-text';
 
 const months = { 'pt-BR': ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] } as const;
 // Cyan = observed data within a documented range (never a green "approval" seal); amber = attention or limited evidence.
@@ -24,19 +25,17 @@ export function DecisionHero({ data }: { data: AnalysisResult }) {
   const highlights = useMemo(() => deriveSeasonInsights(deriveRotationCalendar(data.nasaInsightByMonth), data.climate.waterBalanceByMonth ?? [], data.input.plantingMonth).filter((insight) => insight.kind !== 'no_reading'), [data]);
   const month = months[locale][hero.month - 1];
   const name = (item: (typeof hero.items)[number]) => cropDisplayName(item.cropId, item.cropName, locale) || 'N/D';
-  const state = { attention: en ? 'Attention' : 'Atenção', compatible: en ? 'Compatible' : 'Compatível', unknown: en ? 'N/D · limited evidence' : 'N/D · evidência limitada' }[hero.state];
+  const state = { attention: ui('pipelineDiagram.attention', en), compatible: ui('pipelineDiagram.compatible', en), unknown: ui('decisionHero.nDLimitedEvidence', en) }[hero.state];
   const Icon = hero.state === 'attention' ? TriangleAlert : hero.state === 'compatible' ? CheckCircle2 : CircleHelp;
   const headline = hero.state === 'attention'
-    ? en ? `${month}: ${hero.items.map((item) => `${name(item)} (scenario ${item.scenarioId})`).join(' · ')} ${hero.items.length > 1 ? 'need' : 'needs'} attention` : `${month}: ${hero.items.map((item) => `${name(item)} (cenário ${item.scenarioId})`).join(' · ')} ${hero.items.length > 1 ? 'ficam' : 'fica'} sob atenção`
+    ? ui('decisionHero.attention', en, [month, hero.items.map((item) => `${name(item)} (scenario ${item.scenarioId})`).join(' · '), hero.items.length > 1 ? 'need' : 'needs', hero.items.map((item) => `${name(item)} (cenário ${item.scenarioId})`).join(' · '), hero.items.length > 1 ? 'ficam' : 'fica'])
     : hero.state === 'compatible'
-      ? en ? `${month}: the NASA signal is inside the documented range of every hypothesis` : `${month}: o sinal NASA está dentro da faixa documentada de todas as hipóteses`
-      : en ? `${month}: no reading to compare` : `${month}: sem leitura para comparar`;
-  const unreadNote = hero.state !== 'unknown' && hero.unreadScenarioIds.length ? (en ? `Scenario ${hero.unreadScenarioIds.join('/')}: N/D — no documented range, so it is not counted as compatible.` : `Cenário ${hero.unreadScenarioIds.join('/')}: N/D — sem faixa documentada, não conta como compatível.`) : null;
-  const unknownWhy = hero.state === 'unknown' ? `${copy.insufficientEvidence} ` + (data.climate.status !== 'available' ? (en ? 'NASA historical climate is unavailable for this point.' : 'O clima histórico NASA está indisponível para este ponto.') : en ? 'No documented thermal range for the hypotheses, so rainfall alone is not turned into a decision.' : 'Sem faixa térmica documentada para as hipóteses; só a chuva não vira decisão.') : null;
-  const next: Record<NextCheck, string> = en
-    ? { confirm_baseline: 'Confirm the baseline, then ask a local agronomist or technician whether the documented range applies to your field.', review_with_technician: 'Ask a local agronomist or technician whether the documented range applies to your field.', provide_data: 'Add the missing data or try again later; nothing was assumed to be fine.' }
-    : { confirm_baseline: 'Confirme a linha de base e pergunte a um agrônomo ou técnico local se a faixa documentada vale para o seu talhão.', review_with_technician: 'Pergunte a um agrônomo ou técnico local se a faixa documentada vale para o seu talhão.', provide_data: 'Informe o dado que falta ou tente de novo depois; nada foi assumido como ok.' };
-  const rule = en ? 'NASA POWER median temperature vs. the crop’s documented thermal range' : 'Temperatura mediana NASA POWER × faixa térmica documentada da cultura';
+      ? ui('decisionHero.theNasaSignalIsInsideThe', en, [month])
+      : ui('decisionHero.noReadingToCompare', en, [month]);
+  const unreadNote = hero.state !== 'unknown' && hero.unreadScenarioIds.length ? (ui('decisionHero.scenarioNDNoDocumentedRange', en, [hero.unreadScenarioIds.join('/')])) : null;
+  const unknownWhy = hero.state === 'unknown' ? `${copy.insufficientEvidence} ` + (data.climate.status !== 'available' ? (ui('decisionHero.nasaHistoricalClimateIsUnavailableFor', en)) : ui('decisionHero.noDocumentedThermalRangeForThe', en)) : null;
+  const next: Record<NextCheck, string> = { confirm_baseline: ui('decisionHero.confirmTheBaselineThenAskA', en), review_with_technician: ui('decisionHero.askALocalAgronomistOrTechnician', en), provide_data: ui('decisionHero.addTheMissingDataOrTry', en) };
+  const rule = ui('decisionHero.nasaPowerMedianTemperatureVsThe', en);
   return <section aria-labelledby="decision-hero-heading" className={`mt-5 rounded-xl border-2 p-5 ${tone[hero.state]}`} data-hero-state={hero.state}>
     <div className="flex items-start gap-4">
       <StatusCharacter locale={locale} state={hero.state} />
@@ -46,14 +45,14 @@ export function DecisionHero({ data }: { data: AnalysisResult }) {
       </div>
     </div>
     <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-      <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">{en ? 'NASA signal' : 'Sinal NASA'} · {month}</dt><dd className="mt-1 text-2xl font-bold">{hero.observedValue === null ? 'N/D' : `${hero.observedValue} ${hero.unit}`}</dd>{hero.period ? <dd className="font-mono text-xs text-slate-400">{hero.period.start}–{hero.period.end}</dd> : null}</div>
-      <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">{en ? 'Documented range' : 'Faixa documentada'}</dt>{hero.items.length ? hero.items.map((item) => <dd className="mt-1" key={item.scenarioId}><b>{name(item)}</b> · {item.rangeC ? `${item.rangeC.min}–${item.rangeC.max} °C` : 'N/D'}{item.evaluatedMonth !== undefined ? ` · ${item.evaluatedMonth === null ? (en ? 'safrinha month not informed' : 'mês da safrinha não informado') : `${en ? 'read in' : 'lido em'} ${['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][item.evaluatedMonth - 1]}: ${item.observedValueC === null || item.observedValueC === undefined ? 'N/D' : `${item.observedValueC} °C`}`}` : ''}</dd>) : <dd className="mt-1">N/D</dd>}</div>
+      <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">{ui('decisionHero.nasaSignal', en)} · {month}</dt><dd className="mt-1 text-2xl font-bold">{hero.observedValue === null ? 'N/D' : `${hero.observedValue} ${hero.unit}`}</dd>{hero.period ? <dd className="font-mono text-xs text-slate-400">{hero.period.start}–{hero.period.end}</dd> : null}</div>
+      <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">{ui('decisionHero.documentedRange', en)}</dt>{hero.items.length ? hero.items.map((item) => <dd className="mt-1" key={item.scenarioId}><b>{name(item)}</b> · {item.rangeC ? `${item.rangeC.min}–${item.rangeC.max} °C` : 'N/D'}{item.evaluatedMonth !== undefined ? ` · ${item.evaluatedMonth === null ? (ui('decisionHero.safrinhaMonthNotInformed', en)) : `${ui('decisionHero.readIn', en)} ${['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][item.evaluatedMonth - 1]}: ${item.observedValueC === null || item.observedValueC === undefined ? 'N/D' : `${item.observedValueC} °C`}`}` : ''}</dd>) : <dd className="mt-1">N/D</dd>}</div>
     </dl>
     {unknownWhy ? <p className="mt-3 text-sm">{unknownWhy}</p> : null}
     {unreadNote ? <p className="mt-3 text-sm text-slate-300">{unreadNote}</p> : null}
-    {highlights.length ? <ul aria-label={en ? 'Highlights' : 'Em destaque'} className="mt-4 grid gap-2">{highlights.map((insight, index) => { const text = describeSeasonInsight(insight, locale); return <li className="rounded-lg border border-slate-600 bg-slate-950/40 p-3 text-sm" key={`${insight.kind}-${index}`}><b>{text.title}</b><span className="mt-1 block text-slate-300">{text.detail}</span></li>; })}</ul> : null}
-    <p className="mt-3 text-xs text-slate-300"><b>{en ? 'Rule' : 'Regra'}:</b> {rule}{hero.sourceUrl ? <> · <a className="inline-flex items-center gap-1 underline" href={hero.sourceUrl} title={copy.sourceHint} rel="noreferrer" target="_blank">{en ? 'Source' : 'Fonte'}<ExternalLink aria-hidden="true" size={12} /></a></> : null}</p>
-    <p className="mt-3 rounded-lg bg-slate-950/50 p-3 text-sm"><b>{en ? 'Next human check' : 'Próxima verificação humana'}:</b> {next[hero.nextCheck]}</p>
-    <ul aria-label={en ? 'Data states' : 'Estados dos dados'} className="mt-4 flex flex-wrap gap-2 text-xs">{summarizeSourceStates(health).map((group) => <li className={`rounded-full border px-3 py-1 ${chipTone[group.state]}`} key={group.state}><span aria-hidden="true">{chipMark[group.state]} </span><b>{sourceStateLabel(group.state, locale)}</b>: {group.sources.map(sourceTitle).join(', ')}</li>)}</ul>
+    {highlights.length ? <ul aria-label={ui('decisionHero.highlights', en)} className="mt-4 grid gap-2">{highlights.map((insight, index) => { const text = describeSeasonInsight(insight, locale); return <li className="rounded-lg border border-slate-600 bg-slate-950/40 p-3 text-sm" key={`${insight.kind}-${index}`}><b>{text.title}</b><span className="mt-1 block text-slate-300">{text.detail}</span></li>; })}</ul> : null}
+    <p className="mt-3 text-xs text-slate-300"><b>{ui('evidenceCenter.rule', en)}:</b> {rule}{hero.sourceUrl ? <> · <a className="inline-flex items-center gap-1 underline" href={hero.sourceUrl} title={copy.sourceHint} rel="noreferrer" target="_blank">{ui('locationExplorer.source', en)}<ExternalLink aria-hidden="true" size={12} /></a></> : null}</p>
+    <p className="mt-3 rounded-lg bg-slate-950/50 p-3 text-sm"><b>{ui('decisionHero.nextHumanCheck', en)}:</b> {next[hero.nextCheck]}</p>
+    <ul aria-label={ui('decisionHero.dataStates', en)} className="mt-4 flex flex-wrap gap-2 text-xs">{summarizeSourceStates(health).map((group) => <li className={`rounded-full border px-3 py-1 ${chipTone[group.state]}`} key={group.state}><span aria-hidden="true">{chipMark[group.state]} </span><b>{sourceStateLabel(group.state, locale)}</b>: {group.sources.map(sourceTitle).join(', ')}</li>)}</ul>
   </section>;
 }

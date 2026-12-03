@@ -3,6 +3,7 @@
 import type { CSSProperties } from 'react';
 import { pick, type Bi, type Level } from '@/components/methodology/content';
 import styles from '@/components/methodology/methodology.module.css';
+import { ui } from '@/lib/ui-text';
 
 type Node = { title: Bi; simple: Bi; technical: Bi };
 
@@ -32,19 +33,19 @@ const curve = (x1: number, y1: number, x2: number, y2: number) => { const mid = 
 export function PipelineDiagram({ level, en }: { level: Level; en: boolean }) {
   const sub = (node: Node) => pick(level === 'technical' ? node.technical : node.simple, en);
   const chips: Array<{ label: string; fill: string; text: string }> = [
-    { label: en ? 'Compatible' : 'Compatível', fill: 'rgb(190 242 100)', text: '#0f172a' },
-    { label: en ? 'Attention' : 'Atenção', fill: 'rgb(252 211 77)', text: '#0f172a' },
+    { label: ui('pipelineDiagram.compatible', en), fill: 'rgb(190 242 100)', text: '#0f172a' },
+    { label: ui('pipelineDiagram.attention', en), fill: 'rgb(252 211 77)', text: '#0f172a' },
     { label: 'N/D', fill: 'rgb(71 85 105)', text: '#f1f5f9' },
   ];
   const columns = [
-    { title: en ? '1 · Data in' : '1 · Dados de entrada', items: SOURCES },
-    { title: en ? '2 · Documented calculations' : '2 · Cálculos documentados', items: STEPS },
+    { title: ui('pipelineDiagram.1DataIn', en), items: SOURCES },
+    { title: ui('pipelineDiagram.2DocumentedCalculations', en), items: STEPS },
   ];
   return <div>
     <figure className="mt-5 hidden overflow-hidden rounded-2xl border border-slate-700 bg-slate-950/60 p-3 md:block">
       <svg aria-labelledby="pipeline-title pipeline-desc" className="h-auto w-full" role="img" viewBox="0 0 1000 440">
-        <title id="pipeline-title">{en ? 'From satellite to result' : 'Do satélite ao resultado'}</title>
-        <desc id="pipeline-desc">{en ? 'Six inputs feed six documented calculations, which produce scenarios A, B and C month by month as Compatible, Attention or N/D. The same content is listed in text below.' : 'Seis entradas alimentam seis cálculos documentados, que geram os cenários A, B e C mês a mês como Compatível, Atenção ou N/D. O mesmo conteúdo está em texto logo abaixo.'}</desc>
+        <title id="pipeline-title">{ui('methodologyView.fromSatelliteToResult', en)}</title>
+        <desc id="pipeline-desc">{ui('pipelineDiagram.sixInputsFeedSixDocumentedCalculations', en)}</desc>
         {EDGES.map(([from, to]) => <g key={`${from}-${to}`}><path className={styles.track} d={curve(230, CY(from), 390, CY(to))} /><path className={`${styles.flow} ${styles.flowCyan}`} d={curve(230, CY(from), 390, CY(to))} /></g>)}
         <path className={styles.track} d={`M505 70 L505 90`} /><path className={`${styles.flow} ${styles.flowCyan} ${styles.flowSlow}`} d="M505 70 L505 90" />
         {STEPS.map((_, index) => <g key={index}><path className={styles.track} d={curve(620, CY(index), 780, 220)} /><path className={`${styles.flow} ${styles.flowLime}`} d={curve(620, CY(index), 780, 220)} /></g>)}
@@ -60,8 +61,8 @@ export function PipelineDiagram({ level, en }: { level: Level; en: boolean }) {
         </g>)}
         <g className={styles.node} style={{ '--i': 13 } as CSSProperties}>
           <rect fill="rgb(15 23 42)" height="210" rx="14" stroke="rgb(252 211 77 / .6)" width="210" x="780" y="115" />
-          <text fill="#f1f5f9" fontSize="17" fontWeight="700" x="796" y="146">{en ? 'Scenarios A · B · C' : 'Cenários A · B · C'}</text>
-          <text fill="#94a3b8" fontSize="12" x="796" y="166">{en ? 'month by month, with source' : 'mês a mês, com fonte'}</text>
+          <text fill="#f1f5f9" fontSize="17" fontWeight="700" x="796" y="146">{ui('pipelineDiagram.scenariosABC', en)}</text>
+          <text fill="#94a3b8" fontSize="12" x="796" y="166">{ui('pipelineDiagram.monthByMonthWithSource', en)}</text>
           {chips.map((chip, index) => <g className={styles.chip} key={chip.label} style={{ '--i': index } as CSSProperties}>
             <rect fill={chip.fill} height="32" rx="16" width="170" x="800" y={184 + index * 44} />
             <text fill={chip.text} fontSize="14" fontWeight="700" textAnchor="middle" x="885" y={205 + index * 44}>{chip.label}</text>
@@ -74,12 +75,12 @@ export function PipelineDiagram({ level, en }: { level: Level; en: boolean }) {
         <h3 className="font-mono text-sm font-bold text-lime-300">{column.title}</h3>
         <ul className="mt-2 grid gap-1.5 text-sm">{column.items.map((node) => <li key={node.title.pt}><b className="text-slate-100">{pick(node.title, en)}</b> <span className={`text-slate-400 ${level === 'technical' ? 'font-mono text-xs' : ''}`}>— {sub(node)}</span></li>)}</ul>
       </section>)}
-      <section aria-label={en ? '3 · Result' : '3 · Resultado'} className="rounded-xl border border-slate-700 bg-slate-900/70 p-4">
-        <h3 className="font-mono text-sm font-bold text-lime-300">{en ? '3 · Result' : '3 · Resultado'}</h3>
+      <section aria-label={ui('pipelineDiagram.3Result', en)} className="rounded-xl border border-slate-700 bg-slate-900/70 p-4">
+        <h3 className="font-mono text-sm font-bold text-lime-300">{ui('pipelineDiagram.3Result', en)}</h3>
         <dl className="mt-2 grid gap-2 text-sm">
-          <div><dt className="font-bold text-lime-200">{en ? 'Compatible' : 'Compatível'}</dt><dd className="text-slate-300">{level === 'technical' ? (en ? 'Monthly median T2M inside the crop’s sourced viable range (margin ≥ 0).' : 'Mediana mensal de T2M dentro da faixa viável com fonte (margem ≥ 0).') : (en ? 'The month’s typical temperature fits the crop’s documented range.' : 'A temperatura típica do mês cabe na faixa documentada da cultura.')}</dd></div>
-          <div><dt className="font-bold text-amber-200">{en ? 'Attention' : 'Atenção'}</dt><dd className="text-slate-300">{level === 'technical' ? (en ? 'Margin < 0; separate attention notes for frost (Tmin ≤ 2 °C), bare soil × erosive months × mean slope ≥ 8%.' : 'Margem < 0; avisos à parte para geada (Tmín ≤ 2 °C) e solo exposto × meses erosivos × declive médio ≥ 8%.') : (en ? 'Outside the range, or a risk to look at: frost, bare soil in heavy-rain months on slopes.' : 'Fora da faixa, ou um risco a olhar: geada, solo descoberto em mês de chuva forte em terreno inclinado.')}</dd></div>
-          <div><dt className="font-bold text-slate-200">N/D</dt><dd className="text-slate-300">{en ? 'Missing data or missing sourced range. Never counted as “ok”.' : 'Falta dado ou faixa com fonte. Nunca conta como “ok”.'}</dd></div>
+          <div><dt className="font-bold text-lime-200">{ui('pipelineDiagram.compatible', en)}</dt><dd className="text-slate-300">{level === 'technical' ? (ui('pipelineDiagram.monthlyMedianT2mInsideTheCrop', en)) : (ui('pipelineDiagram.theMonthSTypicalTemperatureFits', en))}</dd></div>
+          <div><dt className="font-bold text-amber-200">{ui('pipelineDiagram.attention', en)}</dt><dd className="text-slate-300">{level === 'technical' ? (ui('pipelineDiagram.margin0SeparateAttentionNotesFor', en)) : (ui('pipelineDiagram.outsideTheRangeOrARisk', en))}</dd></div>
+          <div><dt className="font-bold text-slate-200">N/D</dt><dd className="text-slate-300">{ui('pipelineDiagram.missingDataOrMissingSourcedRange', en)}</dd></div>
         </dl>
       </section>
     </div>

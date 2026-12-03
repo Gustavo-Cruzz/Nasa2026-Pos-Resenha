@@ -7,6 +7,7 @@ import { JoaoNote } from '@/components/joao/joao-note';
 import { useExtras } from '@/components/atlas/explore-extras';
 import { buildJoaoData } from '@/components/atlas/joao-data';
 import { useLocale } from '@/components/locale-provider';
+import { ui } from '@/lib/ui-text';
 
 type Climate = Extract<ClimateApiResponse, { status: 'ok' }>;
 
@@ -21,7 +22,7 @@ export function JoaoLinesProvider({ point, climate, children }: { point: AtlasPo
   const en = locale === 'en';
   const { forecast, enso, regional } = useExtras();
   const lines = useMemo(() => {
-    const explanation = explainPlace(buildJoaoData({ placeName: point.label ?? null, month: new Date().getMonth() + 1, climate, forecast, enso, regional }), en ? 'en' : 'pt-BR');
+    const explanation = explainPlace(buildJoaoData({ placeName: point.label ?? null, month: new Date().getMonth() + 1, climate, forecast, enso, regional }), (en ? 'en' : 'pt-BR'));
     return Object.fromEntries(explanation.sections.flatMap((section) => section.lines).map((line) => [line.id, line]));
   }, [point.label, climate, forecast, enso, regional, en]);
   return <Lines.Provider value={lines}>{children}</Lines.Provider>;

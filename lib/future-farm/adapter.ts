@@ -9,6 +9,7 @@ import { futureFarmCopy } from '@/lib/future-farm/copy';
 import { WATER_TOLERANCE_MM } from '@/lib/engine/tradeoffs';
 import type { CropPresence, CycleClimate, CycleWeather, EvidenceLink, FarmCycleView, FarmScenarioView, MonthWeather, ScenarioId } from '@/lib/future-farm/types';
 import { dominantWeather, windowMonthsWeather } from '@/lib/future-farm/weather';
+import { ui } from '@/lib/ui-text';
 
 export interface FutureFarmSources {
   /** Server analysis produced by the existing engine (read only). */
@@ -84,7 +85,7 @@ function climateLines(climate: CycleClimate, zarc: LabSlotAssessment['zarc'] | u
   if (climate.frost === 'observed') benefits.push(copy.frostObserved);
   else if (climate.frost === 'unknown') risks.push(copy.frostUnknown);
   if (zarc) {
-    if (zarc.status === 'indicated') benefits.push(copy.zarcIndicated(zarc.riskLevelPct !== null ? ` (${locale === 'en' ? 'risk' : 'risco'} ${zarc.riskLevelPct}%)` : ''));
+    if (zarc.status === 'indicated') benefits.push(copy.zarcIndicated(zarc.riskLevelPct !== null ? ` (${ui('monthTab.risk', locale === 'en')} ${zarc.riskLevelPct}%)` : ''));
     else if (zarc.status === 'not_indicated') risks.push(copy.zarcNotIndicated);
     else risks.push(copy.zarcUnknown);
   }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useLocale } from '@/components/locale-provider';
+import { ui } from '@/lib/ui-text';
 
 /**
  * Arrival after registering the farm: the pixel-art globe animation from `pacote-pixel-globo` (a little farmer walks
@@ -95,13 +96,13 @@ export function FarmArrival({ placeLabel, onDone }: { placeLabel: string; latitu
     };
   }, []);
 
-  const place = placeLabel || (en ? 'your farm' : 'a sua fazenda');
+  const place = placeLabel || (ui('farmArrival.yourFarm', en));
   const caption = arrived
-    ? en ? "We're here! Entering your farm…" : 'Chegamos! Entrando na sua fazenda…'
-    : en ? `Heading to ${place}…` : `Indo até ${place}…`;
+    ? ui('farmArrival.weReHereEnteringYourFarm', en)
+    : ui('farmArrival.headingTo', en, [place]);
 
-  return <div aria-label={en ? 'Arriving at your farm' : 'Chegando na sua fazenda'} aria-modal="true" className={`fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 overflow-hidden p-4 ${day ? 'bg-[#87cefa]' : 'bg-[#0b1030]'}`} role="dialog">
-    <button className={`absolute right-4 top-4 min-h-11 rounded-lg border px-4 text-sm font-semibold ${day ? 'border-sky-700 bg-white/80 text-slate-900 hover:border-green-700' : 'border-slate-500 bg-slate-900/80 text-slate-100 hover:border-lime-300'}`} onClick={finish} type="button">{en ? 'Skip' : 'Pular'}</button>
+  return <div aria-label={ui('farmArrival.arrivingAtYourFarm', en)} aria-modal="true" className={`fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 overflow-hidden p-4 ${day ? 'bg-[#87cefa]' : 'bg-[#0b1030]'}`} role="dialog">
+    <button className={`absolute right-4 top-4 min-h-11 rounded-lg border px-4 text-sm font-semibold ${day ? 'border-sky-700 bg-white/80 text-slate-900 hover:border-green-700' : 'border-slate-500 bg-slate-900/80 text-slate-100 hover:border-lime-300'}`} onClick={finish} type="button">{ui('farmArrival.skip', en)}</button>
     <canvas
       aria-hidden="true"
       className="aspect-square h-auto w-[min(80vmin,640px)]"

@@ -5,6 +5,7 @@ import { cropDisplayName } from '@/lib/presentation';
 import { readMonth, secondCropSegment, thermalReference, windowBalanceSum, type LaneModel, type ScenarioId, type TimelineModel } from '@/lib/rotation-timeline/model';
 import { formatNumber, seriesTextEquivalent } from '@/lib/rotation-timeline/text';
 import type { WhatIf } from '@/lib/rotation-timeline/what-if';
+import { ui } from '@/lib/ui-text';
 
 export const COLORS = { water: '#8DC8CF', deficit: '#E7BF62', lime: '#B6DC63', cream: '#FBF8F0', muted: '#A9B8A4', text: '#E2E7DC', grid: '#405840' } as const;
 export const LANE_COLOR: Record<ScenarioId, string> = { A: COLORS.cream, B: COLORS.water, C: COLORS.lime };
@@ -20,13 +21,13 @@ const copy = (locale: Locale, pt: string, en: string) => locale === 'en' ? en : 
 export function bandInfo(id: BandId, model: TimelineModel, laneCount: number, locale: Locale): { height: number; available: boolean; missing: string; title: string; subtitle: string } {
   const { series } = model; const t = (pt: string, en: string) => copy(locale, pt, en);
   switch (id) {
-    case 'rain': return { height: 96, available: series.has.rain, title: t('Chuva mensal', 'Monthly rain'), subtitle: t('mm · mediana histórica NASA POWER', 'mm · NASA POWER historical median'), missing: t('N/D — dado não disponível: a chuva histórica mensal não foi carregada.', 'N/D — data not available: monthly historical rain was not loaded.') };
-    case 'balance': return { height: 118 + laneCount * 15, available: series.has.balance, title: t('Sobra ou falta de água (P−ET₀)', 'Water surplus or deficit (P−ET₀)'), subtitle: t('mm · barras divergentes', 'mm · diverging bars'), missing: t('N/D — dado não disponível: P−ET₀ (chuva menos ET₀ FAO-56) não foi calculado para este local.', 'N/D — data not available: P−ET₀ (rain minus FAO-56 ET₀) was not computed for this location.') };
-    case 'temp': return { height: 104, available: series.has.temp, title: t('Temperatura média e faixa da cultura', 'Mean temperature and crop range'), subtitle: t('°C · mediana mensal NASA POWER', '°C · NASA POWER monthly median'), missing: t('N/D — dado não disponível: a temperatura média mensal não foi carregada.', 'N/D — data not available: monthly mean temperature was not loaded.') };
-    case 'zarc': return { height: laneCount * 22 + 40, available: model.zarcAvailable, title: t('Janela ZARC e risco', 'ZARC window and risk'), subtitle: t('por cenário e cultura', 'by scenario and crop'), missing: t('N/D — dado não disponível: sem ZARC municipal processado para este local.', 'N/D — data not available: no processed municipal ZARC for this location.') };
-    case 'erosivity': return { height: 92 + laneCount * 13, available: series.rainSharePct.some((value) => value !== null), title: t('Erosividade e solo descoberto', 'Erosivity and bare soil'), subtitle: t('% da chuva anual no mês (base do Fournier)', '% of annual rain in the month (Fournier basis)'), missing: t('N/D — dado não disponível: sem os 12 meses de chuva não há como medir a contribuição de cada mês.', 'N/D — data not available: without all 12 months of rain the monthly contribution cannot be measured.') };
-    case 'wetness': return { height: 84, available: series.has.wetness, title: t('Umidade da zona radicular (GWETROOT)', 'Root-zone wetness (GWETROOT)'), subtitle: t('índice 0–1 · modelado', 'index 0–1 · modelled'), missing: t('N/D — dado não disponível: GWETROOT não foi carregado.', 'N/D — data not available: GWETROOT was not loaded.') };
-    case 'ndvi': return { height: 84, available: series.has.ndvi, title: t('NDVI mensal (MODIS)', 'Monthly NDVI (MODIS)'), subtitle: t('mediana mensal', 'monthly median'), missing: t('N/D — dado não disponível: não há série NDVI válida para este local (ex.: ponto sobre água ou fora dos pontos com arquivo verificado).', 'N/D — data not available: no valid NDVI series for this location (e.g. a point on water or outside the points with a verified file).') };
+    case 'rain': return { height: 96, available: series.has.rain, title: ui('timelineBands.monthlyRain', locale === 'en'), subtitle: ui('timelineBands.mmNasaPowerHistoricalMedian', locale === 'en'), missing: ui('timelineBands.nDDataNotAvailableMonthly', locale === 'en') };
+    case 'balance': return { height: 118 + laneCount * 15, available: series.has.balance, title: ui('timelineBands.waterSurplusOrDeficitPEt', locale === 'en'), subtitle: ui('timelineBands.mmDivergingBars', locale === 'en'), missing: ui('timelineBands.nDDataNotAvailableP', locale === 'en') };
+    case 'temp': return { height: 104, available: series.has.temp, title: ui('timelineBands.meanTemperatureAndCropRange', locale === 'en'), subtitle: ui('timelineBands.cNasaPowerMonthlyMedian', locale === 'en'), missing: ui('timelineBands.nDDataNotAvailableMonthly2', locale === 'en') };
+    case 'zarc': return { height: laneCount * 22 + 40, available: model.zarcAvailable, title: ui('timelineBands.zarcWindowAndRisk', locale === 'en'), subtitle: ui('timelineBands.byScenarioAndCrop', locale === 'en'), missing: ui('timelineBands.nDDataNotAvailableNo', locale === 'en') };
+    case 'erosivity': return { height: 92 + laneCount * 13, available: series.rainSharePct.some((value) => value !== null), title: ui('timelineBands.erosivityAndBareSoil', locale === 'en'), subtitle: ui('timelineBands.ofAnnualRainInTheMonth', locale === 'en'), missing: ui('timelineBands.nDDataNotAvailableWithout', locale === 'en') };
+    case 'wetness': return { height: 84, available: series.has.wetness, title: ui('timelineBands.rootZoneWetnessGwetroot', locale === 'en'), subtitle: ui('timelineBands.index01Modelled', locale === 'en'), missing: ui('timelineBands.nDDataNotAvailableGwetroot', locale === 'en') };
+    case 'ndvi': return { height: 84, available: series.has.ndvi, title: ui('timelineBands.monthlyNdviModis', locale === 'en'), subtitle: ui('timelineBands.monthlyMedian', locale === 'en'), missing: ui('timelineBands.nDDataNotAvailableNo2', locale === 'en') };
   }
 }
 
@@ -50,7 +51,7 @@ export function RainBand({ model, whatIf, mw, width, locale }: BandProps) {
   const readings = model.months.map((item) => readMonth(model.series, item.month, whatIf));
   const max = Math.max(1, ...readings.flatMap((reading) => [reading.rainMm ?? 0, reading.rainBaseMm ?? 0]));
   const scale = (height - 24) / max; const barWidth = mw * 0.62;
-  const label = seriesTextEquivalent(copy(locale, 'Chuva mensal (mediana)', 'Monthly rain (median)'), Array.from({ length: 12 }, (_, index) => readMonth(model.series, index + 1, whatIf).rainMm), 'mm', model.startMonth, 0, locale);
+  const label = seriesTextEquivalent(ui('timelineBands.monthlyRainMedian', locale === 'en'), Array.from({ length: 12 }, (_, index) => readMonth(model.series, index + 1, whatIf).rainMm), 'mm', model.startMonth, 0, locale);
   return <Svg height={height} label={label} width={width}>
     {readings.map((reading, index) => {
       const x = index * mw + (mw - barWidth) / 2;
@@ -70,9 +71,9 @@ export function BalanceBand({ model, whatIf, mw, width, lanes, locale }: BandPro
   const readings = model.months.map((item) => readMonth(model.series, item.month, whatIf));
   const maxAbs = Math.max(1, ...readings.flatMap((reading) => [Math.abs(reading.balanceMm ?? 0), Math.abs(reading.balanceBaseMm ?? 0)]));
   const scale = (zero - 16) / maxAbs; const barWidth = mw * 0.62;
-  const label = seriesTextEquivalent(copy(locale, 'P−ET₀ mensal (mediana de chuva menos ET₀)', 'Monthly P−ET₀ (median rain minus ET₀)'), Array.from({ length: 12 }, (_, index) => readMonth(model.series, index + 1, whatIf).balanceMm), 'mm', model.startMonth, 0, locale);
-  const sumLabel = lanes.map((lane) => [1, 2].map((year) => { const segment = secondCropSegment(lane, year as 1 | 2); const sum = segment ? windowBalanceSum(model.series, segment.months, whatIf).sumMm : null; return segment ? `${lane.id} ${copy(locale, 'ano', 'year')} ${year}: ${sum === null ? 'N/D' : `${formatNumber(sum, 0, locale)} mm`}` : null; }).filter(Boolean).join('; ')).filter(Boolean).join('; ');
-  return <Svg height={height} label={`${label} ${copy(locale, 'Soma na janela da segunda cultura', 'Sum over the second-crop window')}: ${sumLabel || 'N/D'}.`} width={width}>
+  const label = seriesTextEquivalent(ui('timelineBands.monthlyPEtMedianRainMinus', locale === 'en'), Array.from({ length: 12 }, (_, index) => readMonth(model.series, index + 1, whatIf).balanceMm), 'mm', model.startMonth, 0, locale);
+  const sumLabel = lanes.map((lane) => [1, 2].map((year) => { const segment = secondCropSegment(lane, year as 1 | 2); const sum = segment ? windowBalanceSum(model.series, segment.months, whatIf).sumMm : null; return segment ? `${lane.id} ${ui('monthTab.year', locale === 'en')} ${year}: ${sum === null ? 'N/D' : `${formatNumber(sum, 0, locale)} mm`}` : null; }).filter(Boolean).join('; ')).filter(Boolean).join('; ');
+  return <Svg height={height} label={`${label} ${ui('timelineBands.sumOverTheSecondCropWindow', locale === 'en')}: ${sumLabel || 'N/D'}.`} width={width}>
     <line stroke={COLORS.muted} x1="0" x2={width} y1={zero} y2={zero} />
     {readings.map((reading, index) => {
       const x = index * mw + (mw - barWidth) / 2; const value = reading.balanceMm;
@@ -106,7 +107,7 @@ export function TempBand({ model, whatIf, mw, width, lanes, thermalSc, locale }:
   const y = (value: number) => height - 8 - ((value - lo) / Math.max(1, hi - lo)) * (height - 24);
   const point = (reading: (typeof readings)[number], index: number, key: 'tmeanC' | 'tmeanBaseC') => reading[key] === null ? null : { x: index * mw + mw / 2, y: y(reading[key] as number) };
   const ticks = Array.from({ length: Math.floor((hi - lo) / 10) + 1 }, (_, step) => lo + step * 10).filter((value) => value <= hi);
-  const label = `${seriesTextEquivalent(copy(locale, 'Temperatura média mensal', 'Monthly mean temperature'), Array.from({ length: 12 }, (_, index) => readMonth(model.series, index + 1, whatIf).tmeanC), '°C', model.startMonth, 1, locale)} ${reference.range ? `${copy(locale, 'Faixa térmica documentada', 'Documented thermal range')} ${cropDisplayName(reference.cropId, null, locale)}: ${reference.range.min}–${reference.range.max} °C.` : copy(locale, 'Faixa térmica documentada: N/D.', 'Documented thermal range: N/D.')}`;
+  const label = `${seriesTextEquivalent(ui('timelineBands.monthlyMeanTemperature', locale === 'en'), Array.from({ length: 12 }, (_, index) => readMonth(model.series, index + 1, whatIf).tmeanC), '°C', model.startMonth, 1, locale)} ${reference.range ? `${ui('timelineBands.documentedThermalRange', locale === 'en')} ${cropDisplayName(reference.cropId, null, locale)}: ${reference.range.min}–${reference.range.max} °C.` : ui('timelineBands.documentedThermalRangeND', locale === 'en')}`;
   return <Svg height={height} label={label} width={width}>
     {reference.range ? <><rect fill={COLORS.water} height={y(reference.range.min) - y(reference.range.max)} opacity=".13" width={width} x="0" y={y(reference.range.max)} /><line stroke={COLORS.water} strokeDasharray="4 3" x1="0" x2={width} y1={y(reference.range.max)} y2={y(reference.range.max)} /><line stroke={COLORS.water} strokeDasharray="4 3" x1="0" x2={width} y1={y(reference.range.min)} y2={y(reference.range.min)} /></> : null}
     {whatIf.tempC !== 0 ? <path d={linePath(readings.map((reading, index) => point(reading, index, 'tmeanBaseC')))} fill="none" stroke={COLORS.muted} strokeDasharray="3 3" /> : null}
@@ -117,15 +118,15 @@ export function TempBand({ model, whatIf, mw, width, lanes, thermalSc, locale }:
       return <g key={index}><circle cx={index * mw + mw / 2} cy={y(reading.tmeanC)} fill={COLORS.cream} r={outside ? 4.5 : 3} stroke={outside ? COLORS.deficit : COLORS.cream} strokeWidth="1.6" />{outside ? <text fill={COLORS.deficit} fontSize="9" textAnchor="middle" x={index * mw + mw / 2} y={y(reading.tmeanC) - 7}>▼</text> : null}</g>;
     })}
     {ticks.map((tick) => <text fill={COLORS.muted} fontFamily="ui-monospace, monospace" fontSize="9" key={tick} textAnchor="end" x={width - 3} y={y(tick) + 3}>{tick}</text>)}
-    <text fill={COLORS.water} fontSize="10" x="4" y="12">{reference.range ? `${copy(locale, 'faixa documentada', 'documented range')} ${cropDisplayName(reference.cropId, null, locale)}: ${reference.range.min}–${reference.range.max} °C` : `${copy(locale, 'faixa térmica documentada', 'documented thermal range')} ${reference.cropId ? cropDisplayName(reference.cropId, null, locale) : ''}: N/D`}</text>
+    <text fill={COLORS.water} fontSize="10" x="4" y="12">{reference.range ? `${ui('timelineBands.documentedRange', locale === 'en')} ${cropDisplayName(reference.cropId, null, locale)}: ${reference.range.min}–${reference.range.max} °C` : `${ui('timelineBands.documentedThermalRange2', locale === 'en')} ${reference.cropId ? cropDisplayName(reference.cropId, null, locale) : ''}: N/D`}</text>
   </Svg>;
 }
 
 export function ZarcBand({ model, mw, width, lanes, locale }: BandProps) {
   const height = bandInfo('zarc', model, lanes.length, locale).height;
   const descriptions: string[] = [];
-  lanes.forEach((lane) => lane.zarc.forEach((cell) => { if (cell?.sowing) descriptions.push(`${lane.id} ${cropDisplayName(cell.cropId, null, locale)}: ${cell.status === 'indicated' ? `${copy(locale, 'indicado', 'indicated')}${cell.riskPct ? ` ${copy(locale, 'risco', 'risk')} ${cell.riskPct}%` : ''}` : cell.status === 'not_indicated' ? copy(locale, 'não indicado', 'not indicated') : 'N/D'}`); }));
-  return <Svg height={height} label={`${copy(locale, 'Janela ZARC no mês de plantio de cada cultura', 'ZARC window in the sowing month of each crop')}: ${descriptions.join('; ') || 'N/D'}.`} width={width}>
+  lanes.forEach((lane) => lane.zarc.forEach((cell) => { if (cell?.sowing) descriptions.push(`${lane.id} ${cropDisplayName(cell.cropId, null, locale)}: ${cell.status === 'indicated' ? `${ui('timelineBands.indicated', locale === 'en')}${cell.riskPct ? ` ${ui('monthTab.risk', locale === 'en')} ${cell.riskPct}%` : ''}` : cell.status === 'not_indicated' ? ui('timelineBands.notIndicated', locale === 'en') : 'N/D'}`); }));
+  return <Svg height={height} label={`${ui('timelineBands.zarcWindowInTheSowingMonth', locale === 'en')}: ${descriptions.join('; ') || 'N/D'}.`} width={width}>
     {lanes.map((lane, laneIndex) => {
       const top = laneIndex * 22 + 4;
       return <g key={lane.id}>
@@ -138,7 +139,7 @@ export function ZarcBand({ model, mw, width, lanes, locale }: BandProps) {
         })}
       </g>;
     })}
-    <text fill={COLORS.text} fontSize="11" x="4" y={height - 6}>{copy(locale, '% = menor risco indicado · × não indicado · ? sem registro ZARC. Vale para o mês de semeadura (contorno verde); zoneamento de risco, não garantia.', '% = lowest indicated risk · × not indicated · ? no ZARC record. Applies to the sowing month (green outline); risk zoning, not a guarantee.')}</text>
+    <text fill={COLORS.text} fontSize="11" x="4" y={height - 6}>{ui('timelineBands.lowestIndicatedRiskNotIndicatedNo', locale === 'en')}</text>
   </Svg>;
 }
 
@@ -146,16 +147,16 @@ export function ErosivityBand({ model, mw, width, lanes, locale }: BandProps) {
   const height = bandInfo('erosivity', model, lanes.length, locale).height; const plot = 76; const base = plot - 4; const scale = (plot - 22) / Math.max(1, ...model.series.rainSharePct.map((value) => value ?? 0)); const threshold = 100 / 12;
   const coincide = (lane: LaneModel) => lane.bare.reduce((sum, segment) => sum + segment.highErosivityMonths, 0);
   const counts = lanes.map((lane) => `${lane.id} ${lane.bareKnown ? coincide(lane) : 'N/D'}`).join(' · ');
-  const label = `${seriesTextEquivalent(copy(locale, 'Contribuição do mês para a chuva anual', 'Month share of annual rain'), model.series.rainSharePct, '%', model.startMonth, 1, locale)} ${copy(locale, 'Meses descobertos em meses de chuva mais erosiva', 'Bare months in more erosive months')}: ${counts}.`;
+  const label = `${seriesTextEquivalent(ui('timelineBands.monthShareOfAnnualRain', locale === 'en'), model.series.rainSharePct, '%', model.startMonth, 1, locale)} ${ui('timelineBands.bareMonthsInMoreErosiveMonths', locale === 'en')}: ${counts}.`;
   return <Svg height={height} label={label} width={width}>
     <line stroke={COLORS.muted} strokeDasharray="4 3" x1="0" x2={width} y1={base - threshold * scale} y2={base - threshold * scale} />
-    <text fill={COLORS.muted} fontSize="9" x="3" y={base - threshold * scale - 3}>{copy(locale, 'média 1/12', 'average 1/12')}</text>
+    <text fill={COLORS.muted} fontSize="9" x="3" y={base - threshold * scale - 3}>{ui('timelineBands.average112', locale === 'en')}</text>
     {model.months.map((item, offset) => {
       const share = model.series.rainSharePct[item.month - 1]; if (share === null || share === undefined) return null;
       const high = model.series.highErosivity[item.month - 1]; const barWidth = mw * 0.62;
       return <rect fill={high ? COLORS.deficit : '#6f7f69'} height={share * scale} key={offset} opacity={high ? 0.9 : 0.6} rx="2" width={barWidth} x={offset * mw + (mw - barWidth) / 2} y={base - share * scale} />;
     })}
-    <text fill={COLORS.cream} fontSize="11" textAnchor="end" x={width - 4} y="14">{copy(locale, `meses descobertos em meses de chuva mais erosiva: ${counts}`, `bare months in more erosive months: ${counts}`)}</text>
+    <text fill={COLORS.cream} fontSize="11" textAnchor="end" x={width - 4} y="14">{ui('timelineBands.bareMonthsInMoreErosiveMonths2', locale === 'en', [counts])}</text>
     {lanes.map((lane, laneIndex) => {
       const top = plot + laneIndex * 13;
       return <g key={lane.id}>
@@ -167,28 +168,28 @@ export function ErosivityBand({ model, mw, width, lanes, locale }: BandProps) {
         })}
       </g>;
     })}
-    <text fill={COLORS.muted} fontSize="10" x="4" y={height - 3}>{model.series.erosivityClassId ? copy(locale, 'âmbar = mês com chuva acima da média na classe anual moderada ou maior · hachura = sem janela de cultura · palha não modelada', 'amber = above-average rain month in a moderate-or-higher annual class · hatch = no crop window · residue not modelled') : copy(locale, 'classe anual de erosividade N/D: nenhum mês é destacado · hachura = sem janela de cultura', 'annual erosivity class N/D: no month is highlighted · hatch = no crop window')}</text>
+    <text fill={COLORS.muted} fontSize="10" x="4" y={height - 3}>{model.series.erosivityClassId ? ui('timelineBands.amberAboveAverageRainMonthIn', locale === 'en') : ui('timelineBands.annualErosivityClassNDNo', locale === 'en')}</text>
   </Svg>;
 }
 
 export function WetnessBand({ model, mw, width, locale }: BandProps) {
   const height = bandInfo('wetness', model, 0, locale).height; const y = (value: number) => height - 8 - Math.min(1, Math.max(0, value)) * (height - 28);
   const points = model.months.map((item, offset) => { const value = model.series.wetness[item.month - 1]; return value === null || value === undefined ? null : { x: offset * mw + mw / 2, y: y(value), value }; });
-  return <Svg height={height} label={seriesTextEquivalent(copy(locale, 'Umidade relativa da zona radicular (GWETROOT, 0 a 1)', 'Relative root-zone wetness (GWETROOT, 0 to 1)'), model.series.wetness, '', model.startMonth, 2, locale)} width={width}>
+  return <Svg height={height} label={seriesTextEquivalent(ui('timelineBands.relativeRootZoneWetnessGwetroot0', locale === 'en'), model.series.wetness, '', model.startMonth, 2, locale)} width={width}>
     <path d={linePath(points)} fill="none" stroke={COLORS.water} strokeWidth="2" />
     {points.map((item, index) => item ? <circle cx={item.x} cy={item.y} fill={COLORS.water} key={index} r="3" /> : <text fill={COLORS.muted} fontSize="9" key={index} textAnchor="middle" x={index * mw + mw / 2} y={height - 4}>N/D</text>)}
-    <text fill={COLORS.water} fontSize="10" x="3" y="12">{copy(locale, 'umidade relativa 0–1 (modelada, não medida no talhão)', 'relative wetness 0–1 (modelled, not measured in the field)')}</text>
+    <text fill={COLORS.water} fontSize="10" x="3" y="12">{ui('timelineBands.relativeWetness01ModelledNot', locale === 'en')}</text>
   </Svg>;
 }
 
 export function NdviBand({ model, mw, width, locale }: BandProps) {
   const height = bandInfo('ndvi', model, 0, locale).height; const y = (value: number) => height - 8 - Math.min(1, Math.max(0, value)) * (height - 28);
   const points = model.months.map((item, offset) => { const value = model.series.ndvi[item.month - 1]; return value === null || value === undefined ? null : { x: offset * mw + mw / 2, y: y(value) }; });
-  return <Svg height={height} label={seriesTextEquivalent(copy(locale, 'NDVI mensal MODIS (mediana)', 'MODIS monthly NDVI (median)'), model.series.ndvi, '', model.startMonth, 2, locale)} width={width}>
+  return <Svg height={height} label={seriesTextEquivalent(ui('timelineBands.modisMonthlyNdviMedian', locale === 'en'), model.series.ndvi, '', model.startMonth, 2, locale)} width={width}>
     <path d={linePath(points)} fill="none" stroke={COLORS.lime} strokeWidth="2" />
     {points.map((item, index) => item ? <circle cx={item.x} cy={item.y} fill={COLORS.lime} key={index} r="3" /> : <text fill={COLORS.muted} fontSize="9" key={index} textAnchor="middle" x={index * mw + mw / 2} y={height - 4}>N/D</text>)}
-    <text fill={COLORS.lime} fontSize="10" x="3" y="12">{copy(locale, 'NDVI 0–1 (vigor da vegetação visto do satélite)', 'NDVI 0–1 (satellite vegetation vigour)')}</text>
-    {model.series.ndviMunicipal ? <text fill={COLORS.muted} fontSize="9" x="3" y={height - 16}>{copy(locale, 'Representativo do município; ponto de 250 m, não da fazenda.', 'Municipal representative; 250 m point, not the farm.')}</text> : null}
+    <text fill={COLORS.lime} fontSize="10" x="3" y="12">{ui('timelineBands.ndvi01SatelliteVegetationVigour', locale === 'en')}</text>
+    {model.series.ndviMunicipal ? <text fill={COLORS.muted} fontSize="9" x="3" y={height - 16}>{ui('timelineBands.municipalRepresentative250MPointNot', locale === 'en')}</text> : null}
   </Svg>;
 }
 

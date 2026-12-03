@@ -6,6 +6,7 @@ import { dominantPriorities, peakKcOf } from '@/lib/engine/priorities';
 import { MONTH_ABBR } from '@/lib/engine/slot-season';
 import type { PriorityKey, Rotation } from '@/lib/engine/types';
 import type { AnalysisInput } from '@/lib/schema';
+import { ui } from '@/lib/ui-text';
 
 /**
  * Qualitative trade-off matrix of the scenarios against A on six axes. No numeric score: each cell is a relative level plus the
@@ -69,14 +70,14 @@ function soil(scenario: Rotation, base: Rotation): Draft {
   const score = [delta(f.cover.length > 0 ? 1 : 0, a.cover.length > 0 ? 1 : 0), delta(f.fixers.length > 0 ? 1 : 0, a.fixers.length > 0 ? 1 : 0), delta(f.residue.length > 0 ? 1 : 0, a.residue.length > 0 ? 1 : 0), delta(f.families.length, a.families.length)];
   const g = score.filter((value) => value > 0).length; const l = score.filter((value) => value < 0).length;
   const level: Draft['level'] = scenario.id === 'A' ? 'similar' : g > l ? 'better' : l > g ? 'worse' : 'similar';
-  const rel = (crops: Crop[], pt: boolean) => crops.length ? joinUnique(crops.map((crop) => crop.commonNames[pt ? 'pt-BR' : 'en'])) : (pt ? 'não documentado' : 'not documented');
+  const rel = (crops: Crop[], pt: boolean) => crops.length ? joinUnique(crops.map((crop) => crop.commonNames[(!pt ? 'en' : 'pt-BR')])) : (ui('tradeoffs.notDocumented', !pt));
   const diffs = (pt: boolean) => [
-    f.cover.length !== a.cover.length || (f.cover.length > 0) !== (a.cover.length > 0) ? `${pt ? 'cobertura' : 'cover'}: ${rel(f.cover, pt)} vs A: ${rel(a.cover, pt)}` : null,
-    (f.fixers.length > 0) !== (a.fixers.length > 0) ? `${pt ? 'fixação de N' : 'N fixation'}: ${rel(f.fixers, pt)} vs A: ${rel(a.fixers, pt)}` : null,
-    (f.residue.length > 0) !== (a.residue.length > 0) ? `${pt ? 'palhada documentada' : 'documented residue'}: ${rel(f.residue, pt)} vs A: ${rel(a.residue, pt)}` : null,
-    f.families.length !== a.families.length ? `${pt ? 'famílias' : 'families'}: ${f.families.length} (${f.families.join(', ')}) vs A: ${a.families.length} (${a.families.join(', ')})` : null,
+    f.cover.length !== a.cover.length || (f.cover.length > 0) !== (a.cover.length > 0) ? `${ui('tradeoffs.cover', !pt)}: ${rel(f.cover, pt)} vs A: ${rel(a.cover, pt)}` : null,
+    (f.fixers.length > 0) !== (a.fixers.length > 0) ? `${ui('tradeoffs.nFixation', !pt)}: ${rel(f.fixers, pt)} vs A: ${rel(a.fixers, pt)}` : null,
+    (f.residue.length > 0) !== (a.residue.length > 0) ? `${ui('tradeoffs.documentedResidue', !pt)}: ${rel(f.residue, pt)} vs A: ${rel(a.residue, pt)}` : null,
+    f.families.length !== a.families.length ? `${ui('resultsDetails.families', !pt)}: ${f.families.length} (${f.families.join(', ')}) vs A: ${a.families.length} (${a.families.join(', ')})` : null,
   ].filter(Boolean).join('; ');
-  const sm = (pt: boolean) => `${diffs(pt)}${pt ? '. Palha após a colheita só entra se documentada.' : '. Residue after harvest only counts when documented.'}`;
+  const sm = (pt: boolean) => `${diffs(pt)}${ui('tradeoffs.residueAfterHarvestOnlyCountsWhen', !pt)}`;
   return { level, summary: level === 'similar' && !diffs(true) ? 'Perfil de solo parecido com o de A.' : level === 'similar' ? `Perfil de solo parecido com A (ganhos e perdas se compensam): ${sm(true)}` : `${level === 'better' ? 'Melhor' : 'Pior'} que A em solo: ${sm(true)}`, summaryEn: level === 'similar' && !diffs(false) ? 'Soil profile similar to A.' : level === 'similar' ? `Soil profile similar to A (gains and losses offset): ${sm(false)}` : `${level === 'better' ? 'Better' : 'Worse'} than A in soil: ${sm(false)}`, evidence, sourceRefs, missing };
 }
 
@@ -142,7 +143,7 @@ function market(scenario: Rotation, base: Rotation, ctx: Ctx): Draft {
 function summarize(cells: TradeoffCell[], order: TradeoffAxis[]): TradeoffSummary {
   const sorted = [...cells].sort((p, q) => order.indexOf(p.axis) - order.indexOf(q.axis));
   const pick = (level: TradeoffLevel) => sorted.filter((cell) => cell.level === level);
-  const line = (cell: TradeoffCell, en: boolean) => `${AXIS_LABELS[cell.axis][en ? 'en' : 'pt']}: ${en ? cell.summaryEn : cell.summary}`;
+  const line = (cell: TradeoffCell, en: boolean) => `${AXIS_LABELS[cell.axis][(en ? 'en' : 'pt')]}: ${en ? cell.summaryEn : cell.summary}`;
   return { gains: pick('better').map((cell) => line(cell, false)), losses: pick('worse').map((cell) => line(cell, false)), unknowns: pick('unknown').map((cell) => AXIS_LABELS[cell.axis].pt), gainsEn: pick('better').map((cell) => line(cell, true)), lossesEn: pick('worse').map((cell) => line(cell, true)), unknownsEn: pick('unknown').map((cell) => AXIS_LABELS[cell.axis].en) };
 }
 

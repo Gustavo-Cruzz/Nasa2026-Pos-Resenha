@@ -5,6 +5,7 @@ import { CloudRain, Droplets, MapPin, Satellite } from 'lucide-react';
 import { latestNrtDate, SMAP_GIBS_DATE, type MapLayers } from '@/lib/atlas';
 import { ClientOnly } from '@/components/client-only';
 import { useLocale } from '@/components/locale-provider';
+import { ui } from '@/lib/ui-text';
 
 const SHORT_MONTHS = { 'pt-BR': ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] } as const;
 const shortDate = (iso: string, locale: 'pt-BR' | 'en') => `${Number(iso.slice(8, 10))} ${SHORT_MONTHS[locale][Number(iso.slice(5, 7)) - 1]}`;
@@ -30,9 +31,9 @@ function layerInfo(locale: 'pt-BR' | 'en'): LayerInfo[] {
   const en = locale === 'en';
   const date = shortDate(latestNrtDate(), locale);
   return [
-    { key: 'rain', icon: CloudRain, label: en ? 'Rain' : 'Chuva', caption: en ? `Rain on ${date} · NASA GPM IMERG` : `Chuva em ${date} · NASA GPM IMERG` },
-    { key: 'modis', icon: Satellite, label: en ? 'Clouds' : 'Nuvens', caption: en ? `Satellite image of ${date} · NASA MODIS` : `Imagem de satélite de ${date} · NASA MODIS` },
-    { key: 'smap', icon: Droplets, label: en ? 'Soil moisture' : 'Umidade do solo', caption: en ? `Soil moisture (root zone) on ${shortDate(SMAP_GIBS_DATE, locale)} · NASA SMAP` : `Umidade do solo (zona radicular) em ${shortDate(SMAP_GIBS_DATE, locale)} · NASA SMAP` },
+    { key: 'rain', icon: CloudRain, label: ui('mapOverlay.rain', en), caption: ui('mapOverlay.rainOnNasaGpmImerg', en, [date]) },
+    { key: 'modis', icon: Satellite, label: ui('mapOverlay.clouds', en), caption: ui('mapOverlay.satelliteImageOfNasaModis', en, [date]) },
+    { key: 'smap', icon: Droplets, label: ui('mapOverlay.soilMoisture', en), caption: ui('mapOverlay.soilMoistureRootZoneOnNasa', en, [shortDate(SMAP_GIBS_DATE, locale)]) },
   ];
 }
 
@@ -43,7 +44,7 @@ export function LayerChips({ layers, onToggle, flat = false }: { layers: MapLaye
 }
 
 function Chips({ layers, locale, onToggle, flat }: { layers: MapLayers; locale: 'pt-BR' | 'en'; onToggle: (layer: keyof MapLayers) => void; flat: boolean }) {
-  return <div aria-label={locale === 'en' ? 'NASA map layers' : 'Camadas NASA do mapa'} className="pointer-events-auto flex flex-wrap gap-1.5" role="group">
+  return <div aria-label={ui('mapOverlay.nasaMapLayers', locale === 'en')} className="pointer-events-auto flex flex-wrap gap-1.5" role="group">
     {layerInfo(locale).map(({ key, icon: Icon, label }) => <button aria-pressed={layers[key]} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${flat ? '' : 'shadow backdrop-blur'} ${layers[key] ? 'border-lime-300 bg-lime-300 text-slate-950' : `${flat ? 'bg-slate-800' : 'bg-slate-950/85'} border-slate-600 text-slate-100 hover:border-lime-300`}`} key={key} onClick={() => onToggle(key)} type="button"><Icon aria-hidden="true" size={14} />{label}</button>)}
   </div>;
 }
@@ -54,8 +55,8 @@ function Caption({ layers, locale, compact }: { compact: boolean; layers: MapLay
   if (!active.length) return null;
   return <ul className={`pointer-events-auto absolute left-0 m-0 ${compact ? 'bottom-0' : 'bottom-16 md:bottom-7'} max-w-[calc(100%-4.5rem)] list-none space-y-1 rounded-lg border border-slate-600 bg-slate-950/85 p-2.5 text-[11px] leading-snug text-slate-200 backdrop-blur`}>
     {active.map((chip) => <li key={chip.key}>{chip.key === 'smap' ? chip.caption : <><span aria-hidden="true" className="mr-1.5 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-300 align-middle" />{chip.caption}</>}</li>)}
-    {active.some((chip) => chip.key !== 'smap') ? <li className="text-slate-400">{locale === 'en' ? 'Rain and cloud layers are about one day behind.' : 'Chuva e nuvens têm cerca de 1 dia de atraso.'}</li> : null}
-    {active.some((chip) => chip.key === 'smap') ? <li className="text-slate-400">{locale === 'en' ? `Soil moisture is a reference image from ${shortDate(SMAP_GIBS_DATE, locale)} ${SMAP_GIBS_DATE.slice(0, 4)}, not today's.` : `Umidade do solo é uma imagem de referência de ${shortDate(SMAP_GIBS_DATE, locale)} ${SMAP_GIBS_DATE.slice(0, 4)}, não a de hoje.`}</li> : null}
-    <li className="text-slate-400">{locale === 'en' ? 'Visual layers: not a measurement of your farm.' : 'Camadas visuais: não são medição da sua fazenda.'}</li>
+    {active.some((chip) => chip.key !== 'smap') ? <li className="text-slate-400">{ui('mapOverlay.rainAndCloudLayersAreAbout', locale === 'en')}</li> : null}
+    {active.some((chip) => chip.key === 'smap') ? <li className="text-slate-400">{ui('mapOverlay.soilMoistureIsAReferenceImage', locale === 'en', [shortDate(SMAP_GIBS_DATE, locale), SMAP_GIBS_DATE.slice(0, 4)])}</li> : null}
+    <li className="text-slate-400">{ui('mapOverlay.visualLayersNotAMeasurementOf', locale === 'en')}</li>
   </ul>;
 }

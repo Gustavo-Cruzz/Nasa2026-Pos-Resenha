@@ -101,7 +101,6 @@ export const dictionaries = {
     },
     plan: {
       adjust: 'Ajustar plano',
-      back: 'Voltar para a comparação',
       title: 'Ajustar plano',
       intro: 'Troque as culturas de cada safra e veja o efeito antes de salvar. Safra = verão; safrinha = 2ª safra. A comparação continua sendo a tela principal.',
       yourArea: 'Sua área',
@@ -115,6 +114,8 @@ export const dictionaries = {
       save: 'Salvar ajustes',
       saveAndReview: 'Salvar e voltar à comparação',
       noFarm: 'Primeiro conte sobre a sua fazenda ao João; depois você pode ajustar os cenários aqui.',
+      close: 'Fechar ajuste do plano',
+      drawerHint: 'A comparação continua aberta atrás deste painel. Alterações não salvas são descartadas ao fechar.',
     },
     farmPanel: {
       intro: 'Esta é a visão geral da sua fazenda: o mapa, o que está acontecendo agora e o histórico do lugar. O perímetro é uma referência que você pode ajustar; ele não confirma os limites da propriedade.',
@@ -250,7 +251,6 @@ export const dictionaries = {
     },
     plan: {
       adjust: 'Adjust plan',
-      back: 'Back to the comparison',
       title: 'Adjust plan',
       intro: 'Swap the crop of each season and see the effect before saving. Main season = summer; off-season = 2nd crop. The comparison remains the main screen.',
       yourArea: 'Your area',
@@ -264,6 +264,8 @@ export const dictionaries = {
       save: 'Save adjustments',
       saveAndReview: 'Save and return to the comparison',
       noFarm: 'First tell João about your farm; then you can adjust the scenarios here.',
+      close: 'Close plan adjustment',
+      drawerHint: 'The comparison stays open behind this panel. Unsaved changes are discarded on close.',
     },
     farmPanel: {
       intro: 'This is your farm overview: the map, what is happening now and the history of the place. The perimeter is a reference you can adjust; it does not verify your property boundary.',

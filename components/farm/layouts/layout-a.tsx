@@ -11,6 +11,7 @@ import { useLocale } from '@/components/locale-provider';
 import { JoaoReaderButton } from '@/components/joao/joao-reader-button';
 import { useFarmInsights } from '@/components/farm/layouts/use-farm-insights';
 import type { FarmInsight, FarmLayoutProps, InsightTone } from '@/components/farm/layouts/types';
+import { ui } from '@/lib/ui-text';
 
 const toneStyle: Record<InsightTone, { card: string; badge: string; stroke: string }> = {
   good: { card: 'border-lime-300/70 bg-lime-300/10', badge: 'bg-lime-300 text-slate-950', stroke: '#bef264' },
@@ -59,7 +60,7 @@ export function LayoutA(props: FarmLayoutProps) {
   const en = locale === 'en';
   const { farm, point, climate, map, onOpenComparison, onSignOut } = props;
   const insights = useFarmInsights({ farm, point, climate });
-  const noData = en ? 'No data' : 'Sem dado';
+  const noData = ui('layoutA.noData', en);
   const place = farm.placeLabel ?? `${point.latitude.toFixed(4)}, ${point.longitude.toFixed(4)}`;
   const { timeline, enso } = insights;
   // Important news: an active El Niño or La Niña (NOAA RONI) is shown as a highlighted notice with its source; neutral stays a footnote.
@@ -69,22 +70,22 @@ export function LayoutA(props: FarmLayoutProps) {
   return <div className="grid gap-5" id="farm-page">
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-lime-200">{en ? 'My farm' : 'Minha fazenda'}</p>
+        <p className="text-sm font-semibold text-lime-200">{ui('chatDemo.myFarm', en)}</p>
         <h1 className="page-title break-words font-bold">{farm.name}</h1>
         <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-slate-600 bg-slate-900/70 px-3 py-1.5 text-sm"><MapPin aria-hidden="true" className="text-lime-300" size={14} />{place}</p>
       </div>
       <div className="flex items-center gap-2 text-sm">
-        <Link className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 font-semibold text-slate-200 underline underline-offset-4 hover:text-lime-200" href="/farm/historico"><Pencil aria-hidden="true" size={14} />{en ? 'Edit history' : 'Editar histórico'}</Link>
-        {isGuestUsername(props.username) || props.username === 'guest' ? null : <Button className="min-h-11 px-3 text-sm" onClick={onSignOut} type="button" variant="secondary"><LogOut aria-hidden="true" className="mr-1.5" size={14} />{en ? 'Sign out' : 'Sair'}</Button>}
+        <Link className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 font-semibold text-slate-200 underline underline-offset-4 hover:text-lime-200" href="/farm/historico"><Pencil aria-hidden="true" size={14} />{ui('layoutA.editHistory', en)}</Link>
+        {isGuestUsername(props.username) || props.username === 'guest' ? null : <Button className="min-h-11 px-3 text-sm" onClick={onSignOut} type="button" variant="secondary"><LogOut aria-hidden="true" className="mr-1.5" size={14} />{ui('farmDashboard.signOut', en)}</Button>}
       </div>
     </header>
 
-    <section aria-label={en ? 'João, your guide' : 'João, seu guia'} className="flex items-start gap-3">
+    <section aria-label={ui('layoutA.joaoYourGuide', en)} className="flex items-start gap-3">
       <ChatAvatar size={56} />
       <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border-2 border-lime-300/60 bg-slate-900/80 p-4 sm:p-5">
         <div data-readable>
           <p className="text-lg font-semibold leading-snug text-slate-50">{copy.farmPanel.intro}</p>
-          <p className="mt-2 text-sm leading-relaxed text-slate-200">{en ? 'Today' : 'Hoje'}: {insights.headline}</p>
+          <p className="mt-2 text-sm leading-relaxed text-slate-200">{ui('layoutA.today', en)}: {insights.headline}</p>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <Button className="min-h-12 bg-lime-300 px-5 text-base font-bold text-slate-950 hover:bg-lime-200" onClick={onOpenComparison} type="button">{copy.farmPanel.primary}<ArrowRight aria-hidden="true" className="ml-2" size={18} /></Button>
@@ -100,11 +101,11 @@ export function LayoutA(props: FarmLayoutProps) {
       <div className="grid gap-4 md:grid-cols-2">
         <InsightCard icon={<CloudRain size={20} />} id="la-rain" insight={insights.rain7} noData={noData} secondary={<MiniLine insight={insights.now} noData={noData} />} spark />
         {ensoActive ? <section aria-labelledby="la-news" data-readable className="rounded-2xl border-2 border-amber-300/70 bg-amber-300/10 p-4 sm:p-5" role="note">
-      <p className="inline-flex items-center gap-2 rounded-full bg-amber-300 px-3 py-1 text-xs font-bold uppercase tracking-wide text-slate-950"><Megaphone aria-hidden="true" size={14} />{en ? 'Important news' : 'Notícia importante'}</p>
-      <h3 className="mt-2 text-xl font-bold" id="la-news">{ensoActive.phase === 'el_nino' ? (en ? 'El Niño is active now' : 'O El Niño está ativo agora') : (en ? 'La Niña is active now' : 'A La Niña está ativa agora')}{enso.value ? <span className="font-semibold text-amber-100"> · {enso.value}</span> : null}</h3>
+      <p className="inline-flex items-center gap-2 rounded-full bg-amber-300 px-3 py-1 text-xs font-bold uppercase tracking-wide text-slate-950"><Megaphone aria-hidden="true" size={14} />{ui('layoutA.importantNews', en)}</p>
+      <h3 className="mt-2 text-xl font-bold" id="la-news">{ensoActive.phase === 'el_nino' ? (ui('layoutA.elNinoIsActiveNow', en)) : (ui('layoutA.laNinaIsActiveNow', en))}{enso.value ? <span className="font-semibold text-amber-100"> · {enso.value}</span> : null}</h3>
       <p className="mt-2 text-slate-100">{enso.joao}</p>
-      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-300"><span>{en ? 'Evidence' : 'Evidência'}: {enso.detail}</span><a className="inline-flex items-center gap-1 font-semibold text-amber-100 underline underline-offset-4" href={ensoActive.sourceUrl} rel="noreferrer" target="_blank">{en ? 'NOAA source' : 'Fonte NOAA'}<ExternalLink aria-hidden="true" size={13} /></a></p>
-      <p className="mt-2 text-xs text-slate-400">{en ? 'A global ocean signal: it shifts the odds of rain in some regions, it does not decide the weather on your farm.' : 'É um sinal global do oceano: muda as chances de chuva em algumas regiões, não decide o tempo na sua fazenda.'}</p>
+      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-300"><span>{ui('layoutA.evidence', en)}: {enso.detail}</span><a className="inline-flex items-center gap-1 font-semibold text-amber-100 underline underline-offset-4" href={ensoActive.sourceUrl} rel="noreferrer" target="_blank">{ui('layoutA.noaaSource', en)}<ExternalLink aria-hidden="true" size={13} /></a></p>
+      <p className="mt-2 text-xs text-slate-400">{ui('layoutA.aGlobalOceanSignalItShifts', en)}</p>
     </section> : null}
       </div>
     </section>
@@ -118,7 +119,7 @@ export function LayoutA(props: FarmLayoutProps) {
     </section>
 
     {timeline.length ? <section aria-labelledby="la-timeline" data-readable className="rounded-2xl border border-slate-700 bg-slate-900/70 p-4">
-      <h2 className="text-base font-bold" id="la-timeline">{en ? 'Crops on this farm' : 'Culturas desta fazenda'}</h2>
+      <h2 className="text-base font-bold" id="la-timeline">{ui('layoutA.cropsOnThisFarm', en)}</h2>
       <ol className="mt-3 flex items-stretch gap-2 overflow-x-auto pb-1">
         {timeline.map((step, index) => <li className="flex shrink-0 items-center gap-2" key={`${step.cropId ?? 'x'}-${step.period}-${index}`}>
           {index > 0 ? <ArrowRight aria-hidden="true" className="text-slate-400" size={18} /> : null}
@@ -126,7 +127,7 @@ export function LayoutA(props: FarmLayoutProps) {
             {step.cropId ? <CropSprite cropId={step.cropId} name={step.name} size={40} /> : <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-lg bg-slate-800 text-slate-300">?</span>}
             <span className="text-sm font-bold">{step.name}</span>
             <span className="text-xs text-slate-300">{step.period}</span>
-            {step.current ? <span className="rounded-full bg-lime-300 px-2 py-0.5 text-xs font-bold text-slate-950">{en ? 'Now' : 'Agora'}</span> : null}
+            {step.current ? <span className="rounded-full bg-lime-300 px-2 py-0.5 text-xs font-bold text-slate-950">{ui('layoutA.now', en)}</span> : null}
           </div>
         </li>)}
       </ol>

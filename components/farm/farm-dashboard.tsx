@@ -15,6 +15,7 @@ import { useLocale } from '@/components/locale-provider';
 import { saveDraft } from '@/lib/storage';
 import type { AtlasPoint, AtlasPolygon } from '@/lib/atlas';
 import type { FarmRecord } from '@/lib/db/farms';
+import { ui } from '@/lib/ui-text';
 
 /** "Minha fazenda": the registered farm's panel: summary and map, water and climate of the place, crop history and rotation, soil and relief. */
 export function FarmDashboard({ farm, username, ephemeral }: { farm: FarmRecord | null; username: string; ephemeral: boolean }) {
@@ -25,10 +26,10 @@ export function FarmDashboard({ farm, username, ephemeral }: { farm: FarmRecord 
   const signOut = async () => { await fetch('/api/auth/logout', { method: 'POST' }); router.push('/'); router.refresh(); };
 
   if (!farm) return <section className="mx-auto max-w-xl rounded-2xl border border-slate-700 bg-slate-900/70 p-6">
-    <p className="text-sm text-slate-400">{en ? 'Signed in as' : 'Você entrou como'} {username}</p>
-    <h1 className="mt-1 text-2xl font-bold">{en ? 'No farm registered yet' : 'Nenhuma fazenda cadastrada ainda'}</h1>
-    <p className="mt-2 text-slate-300">{en ? 'Tell João about your farm and register it to see your panel.' : 'Conte a sua fazenda para o João e cadastre para ver o seu painel.'}</p>
-    <div className="mt-4 flex flex-wrap gap-3"><Button asChild><Link href="/farm"><MessageCircle aria-hidden="true" className="mr-2" size={18} />{en ? 'Talk to João' : 'Conversar com o João'}</Link></Button><Button onClick={() => void signOut()} type="button" variant="secondary"><LogOut aria-hidden="true" className="mr-2" size={16} />{en ? 'Sign out' : 'Sair'}</Button></div>
+    <p className="text-sm text-slate-400">{ui('farmDashboard.signedInAs', en)} {username}</p>
+    <h1 className="mt-1 text-2xl font-bold">{ui('farmDashboard.noFarmRegisteredYet', en)}</h1>
+    <p className="mt-2 text-slate-300">{ui('farmDashboard.tellJoaoAboutYourFarmAnd', en)}</p>
+    <div className="mt-4 flex flex-wrap gap-3"><Button asChild><Link href="/farm"><MessageCircle aria-hidden="true" className="mr-2" size={18} />{ui('farmDashboard.talkToJoao', en)}</Link></Button><Button onClick={() => void signOut()} type="button" variant="secondary"><LogOut aria-hidden="true" className="mr-2" size={16} />{ui('farmDashboard.signOut', en)}</Button></div>
   </section>;
 
   return <FarmPanel ephemeral={ephemeral} farm={farm} onSignOut={() => void signOut()} username={username} />;
@@ -66,13 +67,13 @@ function FarmPanel({ farm, username, ephemeral, onSignOut }: { farm: FarmRecord;
   const [climate, setClimate] = useState<ClimateState>({ kind: 'loading' });
   useEffect(() => {
     let cancelled = false;
-    requestClimate(point, en).then((data) => { if (!cancelled) setClimate({ kind: 'ready', data }); }, (error: unknown) => { if (!cancelled) setClimate({ kind: 'error', message: error instanceof Error ? error.message : en ? 'Could not load the climate.' : 'Não foi possível carregar o clima.' }); });
+    requestClimate(point, en).then((data) => { if (!cancelled) setClimate({ kind: 'ready', data }); }, (error: unknown) => { if (!cancelled) setClimate({ kind: 'error', message: error instanceof Error ? error.message : ui('farmDashboard.couldNotLoadTheClimate', en) }); });
     return () => { cancelled = true; };
   }, [point, en]);
 
   return <section className="mx-auto max-w-6xl">
     {showArrival ? <FarmArrival latitude={point.latitude} longitude={point.longitude} onDone={() => { setArrived(true); router.replace('/farm'); }} placeLabel={farm.placeLabel ?? ''} /> : null}
-    {ephemeral ? <p className="mb-4 flex items-start gap-2 rounded-xl border border-amber-300/40 bg-amber-950/20 p-3 text-sm text-amber-100"><TriangleAlert aria-hidden="true" className="mt-0.5 shrink-0" size={18} /><span>{en ? 'Demo environment: the saved data can be erased at any time.' : 'Ambiente de demonstração: os dados guardados podem ser apagados a qualquer momento.'}</span></p> : null}
+    {ephemeral ? <p className="mb-4 flex items-start gap-2 rounded-xl border border-amber-300/40 bg-amber-950/20 p-3 text-sm text-amber-100"><TriangleAlert aria-hidden="true" className="mt-0.5 shrink-0" size={18} /><span>{ui('farmDashboard.demoEnvironmentTheSavedDataCan', en)}</span></p> : null}
 
     <ExploreExtrasProvider point={point}>
       <LayoutA climate={climate} ephemeral={ephemeral} farm={farm} map={<FarmMap climate={climate} onSavePolygon={savePolygon} point={point} polygon={savedPolygon} polygonOrigin={boundaryOrigin} />} onOpenComparison={openComparison} onSignOut={onSignOut} point={point} username={username} />

@@ -3,6 +3,7 @@
 import type { CSSProperties } from 'react';
 import { CROSSWALK, pick, ROADMAP, STATUS_LABEL, type CrosswalkStatus, type Level } from '@/components/methodology/content';
 import styles from '@/components/methodology/methodology.module.css';
+import { ui } from '@/lib/ui-text';
 
 const ORDER: CrosswalkStatus[] = ['numeric', 'visual', 'replaced', 'candidate', 'na'];
 const BADGE: Record<CrosswalkStatus, string> = {
@@ -31,15 +32,15 @@ export function CrosswalkSection({ level, en }: { level: Level; en: boolean }) {
         </section>;
       })}
     </div>
-    <p className="mt-3 text-sm text-slate-400">{en ? `${CROSSWALK.length} resources listed by the challenge. Most US-only datasets have a Brazilian or global stand-in; IMERG and MODIS are also shown as map layers. Details: docs/DATA_CROSSWALK.md.` : `${CROSSWALK.length} recursos listados pelo desafio. A maioria das bases só dos EUA tem substituto brasileiro ou global; IMERG e MODIS também aparecem como camadas no mapa. Detalhes: docs/DATA_CROSSWALK.md.`}</p>
+    <p className="mt-3 text-sm text-slate-400">{ui('crosswalkSection.resourcesListedByTheChallengeMost', en, [CROSSWALK.length])}</p>
 
-    <h3 className="mt-10 text-xl font-bold">{en ? 'Next data' : 'Próximos dados'}</h3>
-    <p className="mt-1 text-sm text-slate-400">{en ? 'Already computed, so not on this list: ET0, rain − ET0 balance, rainy season, dry spells, frost screen, erosivity, root-zone wetness.' : 'Já calculados, por isso fora da lista: ET0, balanço chuva − ET0, estação chuvosa, veranicos, triagem de geada, erosividade, umidade radicular.'}</p>
+    <h3 className="mt-10 text-xl font-bold">{ui('crosswalkSection.nextData', en)}</h3>
+    <p className="mt-1 text-sm text-slate-400">{ui('crosswalkSection.alreadyComputedSoNotOnThis', en)}</p>
     <ol className="mt-4 grid gap-4 md:grid-cols-3">
       {ROADMAP.map((tier) => <li className="min-w-0 rounded-xl border border-slate-700 bg-slate-900/70 p-5 [overflow-wrap:anywhere]" key={tier.id}>
         <div className="flex items-center justify-between gap-2">
           <h4 className="text-lg font-bold">{pick(tier.title, en)}</h4>
-          <span aria-label={en ? `difficulty ${DOTS[tier.id]} of 3` : `dificuldade ${DOTS[tier.id]} de 3`} className="flex gap-1" role="img">{[1, 2, 3].map((dot) => <span className={`h-2.5 w-5 rounded-full ${dot <= DOTS[tier.id] ? (tier.id === 'easy' ? 'bg-lime-300' : tier.id === 'medium' ? 'bg-amber-300' : 'bg-rose-400') : 'bg-slate-700'}`} key={dot} />)}</span>
+          <span aria-label={ui('crosswalkSection.difficultyOf3', en, [DOTS[tier.id]])} className="flex gap-1" role="img">{[1, 2, 3].map((dot) => <span className={`h-2.5 w-5 rounded-full ${dot <= DOTS[tier.id] ? (tier.id === 'easy' ? 'bg-lime-300' : tier.id === 'medium' ? 'bg-amber-300' : 'bg-rose-400') : 'bg-slate-700'}`} key={dot} />)}</span>
         </div>
         <p className="text-sm text-slate-400">{pick(tier.hint, en)}</p>
         <ul className="mt-3 grid gap-3 text-sm">

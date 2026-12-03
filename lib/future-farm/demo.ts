@@ -3,6 +3,7 @@ import demoDocument from '@/data/future-farm-demo-scenarios.json';
 import type { Locale } from '@/lib/i18n';
 import { cropLabel } from '@/lib/future-farm/adapter';
 import type { CycleClimate, CycleWeather, FarmScenarioView, MonthWeather } from '@/lib/future-farm/types';
+import { ui } from '@/lib/ui-text';
 
 const scenePath = z.string().regex(/^\/assets\/farm-stories\/scenes\/scenario-[abc]-cycle-[1-4]\.(png|gif)$/);
 const demoSchema = z.object({
@@ -50,7 +51,7 @@ function demoClimate(scenario: 'A' | 'B' | 'C', index: number, en: boolean): Cyc
   const counts = new Map<DemoState, number>();
   seq.states.forEach((state) => counts.set(state, (counts.get(state) ?? 0) + 1));
   const dominant = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
-  const note = en ? 'Fictional demo weather: invented to preview the scene effects; not NASA data and not a forecast.' : 'Clima fictício de demonstração: inventado para visualizar os efeitos da cena; não são dados da NASA nem previsão.';
+  const note = ui('demo.fictionalDemoWeatherInventedToPreview', en);
   return { waterBalanceMm: null, weather: dominant, months, frost: 'unknown', waterDetail: note, frostDetail: null };
 }
 
@@ -59,9 +60,9 @@ export function buildDemoScenarioViews(locale: Locale): FarmScenarioView[] {
   const en = locale === 'en';
   return futureFarmDemo.scenarios.map((scenario) => ({
     id: scenario.id,
-    title: en ? enScenario[scenario.id] : `${scenario.name} (demonstração fictícia)`,
-    scenarioNotes: [en ? 'Fictional farm for demonstration. These sequences were chosen for graphic variety and are not a validated rotation for any location.' : 'Fazenda fictícia de demonstração. As sequências foram escolhidas por variedade gráfica e não são rotação validada para nenhuma localidade.'],
-    scenarioMissingData: [en ? 'real farm data (demo mode does not read your farm)' : 'dados reais da fazenda (o modo demonstração não lê sua propriedade)'],
+    title: en ? enScenario[scenario.id] : ui('demo.fictionalDemonstration', en, [scenario.name]),
+    scenarioNotes: [ui('demo.fictionalFarmForDemonstrationTheseSequen', en)],
+    scenarioMissingData: [ui('demo.realFarmDataDemoModeDoes', en)],
     demoOnly: true,
     tradeoffs: { gains: [], losses: [], unknowns: [] },
     bareSoilNote: null,
@@ -73,7 +74,7 @@ export function buildDemoScenarioViews(locale: Locale): FarmScenarioView[] {
       functions: [],
       sequenceNote: null,
       potentialBenefits: [],
-      risksAndUnknowns: [en ? 'Demonstration only: no indicator, risk or evidence was computed for this fictional stage.' : 'Somente demonstração: nenhum indicador, risco ou evidência foi calculado para esta etapa fictícia.'],
+      risksAndUnknowns: [ui('demo.demonstrationOnlyNoIndicatorRiskOr', en)],
       missingData: [],
       evidenceLevel: null,
       evidenceLinks: [],

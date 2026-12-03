@@ -6,6 +6,7 @@ import { categoryById } from '@/lib/chat/crop-categories';
 import { cropById } from '@/lib/catalog';
 import { CropSprite } from '@/components/crops/crop-sprite';
 import { useLocale } from '@/components/locale-provider';
+import { ui } from '@/lib/ui-text';
 
 type Props = { picker: CropPicker; selected: string[]; locale: 'pt-BR' | 'en'; onToggle: (id: string) => void; onContinue: () => void; onChoose: (id: string) => void; onSkip?: () => void; disabled?: boolean };
 
@@ -15,7 +16,7 @@ export function CropConversationPicker({ picker, selected, locale, onToggle, onC
   const multi = picker.kind !== 'next';
   const label = text.multiHint;
   const count = text.selected(selected.length);
-  return <section aria-label={picker.kind === 'next' ? (locale === 'en' ? 'Next planting' : 'Próximo plantio') : (locale === 'en' ? 'Crop selection' : 'Seleção de culturas')} className="border-t border-slate-800 bg-slate-950/40 px-4 py-3">
+  return <section aria-label={picker.kind === 'next' ? (ui('cropConversationPicker.nextPlanting', locale === 'en')) : (ui('cropConversationPicker.cropSelection', locale === 'en'))} className="border-t border-slate-800 bg-slate-950/40 px-4 py-3">
     {multi ? <div className="mb-2 flex items-center justify-between gap-2 text-xs text-slate-300"><span>{label}</span><span aria-live="polite" className="font-semibold text-lime-200">{count}</span></div> : <p className="mb-2 text-xs text-slate-300">{text.singleHint}</p>}
     <div className="grid max-h-60 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {picker.ids.map((id) => {

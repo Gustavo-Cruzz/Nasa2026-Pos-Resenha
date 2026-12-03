@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocale } from '@/components/locale-provider';
+import { ui } from '@/lib/ui-text';
 
 export type MonthPoint = { month: number; rainMm: number | null; tempC: number | null; prevRainMm?: number | null; prevTempC?: number | null };
 const NAMES = { 'pt-BR': ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] } as const;
@@ -9,7 +10,7 @@ const NAMES = { 'pt-BR': ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago'
 export function MonthlyChart({ points, currentMonth, history, previousYear }: { points: MonthPoint[]; currentMonth: number; history: string; previousYear?: number }) {
   const { locale } = useLocale();
   const en = locale === 'en';
-  const names = NAMES[locale === 'en' ? 'en' : 'pt-BR'];
+  const names = NAMES[(locale === 'en' ? 'en' : 'pt-BR')];
   const W = 360; const H = 176; const top = 22; const bottom = 24; const left = 36; const right = 34; const plot = H - top - bottom; const slot = (W - left - right) / 12;
   const rains = points.flatMap((point) => [point.rainMm, point.prevRainMm ?? null].flatMap((value) => value === null ? [] : [value]));
   const temps = points.flatMap((point) => [point.tempC, point.prevTempC ?? null].flatMap((value) => value === null ? [] : [value]));
@@ -26,7 +27,7 @@ export function MonthlyChart({ points, currentMonth, history, previousYear }: { 
   const hasPrev = points.some((point) => point.prevRainMm !== null && point.prevRainMm !== undefined || point.prevTempC !== null && point.prevTempC !== undefined);
   const bar = (slot - 8) / 2;
   return <div>
-    <svg aria-label={en ? 'Typical rain and temperature by month' : 'Chuva e temperatura típicas por mês'} className="w-full" role="img" viewBox={`0 0 ${W} ${H}`}>
+    <svg aria-label={ui('monthlyChart.typicalRainAndTemperatureByMonth', en)} className="w-full" role="img" viewBox={`0 0 ${W} ${H}`}>
       {ticks.map((tick) => <g key={tick}>
         <line stroke="#fdf6e3" strokeOpacity={tick === 0 ? 0.35 : 0.12} x1={left} x2={W - right} y1={gy(tick)} y2={gy(tick)} />
         <text fill="#7fd8ee" fontSize="9" textAnchor="end" x={left - 5} y={gy(tick) + 3}>{tick * rainStep}</text>
@@ -48,11 +49,11 @@ export function MonthlyChart({ points, currentMonth, history, previousYear }: { 
       {hasPrev ? <><path d={pathFor((point) => point.prevTempC)} fill="none" stroke="#fdf6e3" strokeDasharray="4 3" strokeLinejoin="round" strokeWidth="1.75" />{points.map((point, index) => point.prevTempC === null || point.prevTempC === undefined ? null : <circle cx={cx(index)} cy={y(point.prevTempC)} fill="#142018" key={point.month} r="2.75" stroke="#fdf6e3" strokeWidth="1.5"><title>{`${names[index]} · ${previousYear}: ${point.prevTempC.toFixed(1)} °C`}</title></circle>)}</> : null}
     </svg>
     <ul className="mt-1 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-xs text-slate-300">
-      <li><i aria-hidden="true" className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm bg-cyan-300 align-middle" />{en ? `Rain, ${history}` : `Chuva, ${history}`}</li>
-      {hasPrev ? <li><i aria-hidden="true" className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm border border-cyan-300 bg-cyan-300/15 align-middle" />{en ? `Rain, ${previousYear}` : `Chuva, ${previousYear}`}</li> : null}
-      <li><i aria-hidden="true" className="mr-1.5 inline-block h-0.5 w-4 bg-cream align-middle" />{en ? `Temperature, ${history}` : `Temperatura, ${history}`}</li>
-      {hasPrev ? <li><i aria-hidden="true" className="mr-1.5 inline-block w-4 border-t-2 border-dashed border-cream align-middle" />{en ? `Temperature, ${previousYear}` : `Temperatura, ${previousYear}`}</li> : null}
+      <li><i aria-hidden="true" className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm bg-cyan-300 align-middle" />{ui('monthlyChart.rain', en, [history])}</li>
+      {hasPrev ? <li><i aria-hidden="true" className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm border border-cyan-300 bg-cyan-300/15 align-middle" />{ui('monthlyChart.rain', en, [previousYear])}</li> : null}
+      <li><i aria-hidden="true" className="mr-1.5 inline-block h-0.5 w-4 bg-cream align-middle" />{ui('monthlyChart.temperature', en, [history])}</li>
+      {hasPrev ? <li><i aria-hidden="true" className="mr-1.5 inline-block w-4 border-t-2 border-dashed border-cream align-middle" />{ui('monthlyChart.temperature', en, [previousYear])}</li> : null}
     </ul>
-    <details className="mt-2 text-xs"><summary className="cursor-pointer font-semibold text-slate-300">{en ? 'See as a table' : 'Ver em tabela'}</summary><table className="mt-2 w-full text-left"><thead><tr><th scope="col">{en ? 'Month' : 'Mês'}</th><th scope="col">{en ? 'Rain' : 'Chuva'} {history}</th><th scope="col">{en ? 'Temp.' : 'Temp.'} {history}</th>{hasPrev ? <><th scope="col">{en ? 'Rain' : 'Chuva'} {previousYear}</th><th scope="col">{en ? 'Temp.' : 'Temp.'} {previousYear}</th></> : null}</tr></thead><tbody>{points.map((point, index) => <tr key={point.month}><th scope="row">{names[index]}</th><td>{point.rainMm === null ? 'N/D' : `${Math.round(point.rainMm)} mm`}</td><td>{point.tempC === null ? 'N/D' : `${point.tempC.toFixed(1)} °C`}</td>{hasPrev ? <><td>{point.prevRainMm === null || point.prevRainMm === undefined ? 'N/D' : `${Math.round(point.prevRainMm)} mm`}</td><td>{point.prevTempC === null || point.prevTempC === undefined ? 'N/D' : `${point.prevTempC.toFixed(1)} °C`}</td></> : null}</tr>)}</tbody></table></details>
+    <details className="mt-2 text-xs"><summary className="cursor-pointer font-semibold text-slate-300">{ui('monthlyChart.seeAsATable', en)}</summary><table className="mt-2 w-full text-left"><thead><tr><th scope="col">{ui('monthlyChart.month', en)}</th><th scope="col">{ui('mapOverlay.rain', en)} {history}</th><th scope="col">{ui('monthlyChart.temp', en)} {history}</th>{hasPrev ? <><th scope="col">{ui('mapOverlay.rain', en)} {previousYear}</th><th scope="col">{ui('monthlyChart.temp', en)} {previousYear}</th></> : null}</tr></thead><tbody>{points.map((point, index) => <tr key={point.month}><th scope="row">{names[index]}</th><td>{point.rainMm === null ? 'N/D' : `${Math.round(point.rainMm)} mm`}</td><td>{point.tempC === null ? 'N/D' : `${point.tempC.toFixed(1)} °C`}</td>{hasPrev ? <><td>{point.prevRainMm === null || point.prevRainMm === undefined ? 'N/D' : `${Math.round(point.prevRainMm)} mm`}</td><td>{point.prevTempC === null || point.prevTempC === undefined ? 'N/D' : `${point.prevTempC.toFixed(1)} °C`}</td></> : null}</tr>)}</tbody></table></details>
   </div>;
 }

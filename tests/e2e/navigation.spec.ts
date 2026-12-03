@@ -1,11 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const draft = (futureBaseline?: { cropId: string; confirmed: true }) => ({ version: 1, savedAt: '2026-11-12T15:00:00.000Z', data: { location: { latitude: -17.798, longitude: -50.919 }, plantingMonth: 4, history: [{ cropId: 'soybean', startYearMonth: '2023-01', endYearMonth: '2023-06' }, { cropId: 'maize', startYearMonth: '2023-07', endYearMonth: '2023-12' }, { cropId: 'soybean', startYearMonth: '2024-01', endYearMonth: '2024-06' }], futureBaseline, priorities: { water: 1, soil: 1, operations: 1 }, irrigation: 'unknown' } });
-
-async function openMoreOptions(page: Page) {
-  const details = page.locator('details', { hasText: 'Mais opções' });
-  if ((await details.getAttribute('open')) === null) await details.locator('summary').click();
-}
 async function installDraft(page: Page, futureBaseline?: { cropId: string; confirmed: true }) { await page.addInitScript((saved) => window.localStorage.setItem('field-shift:draft', JSON.stringify(saved)), draft(futureBaseline)); }
 
 const climateOk = { status: 'ok', origin: 'live', climateSummary: { monthly: [{ month: 11, tmeanMedianC: 25, precipMedianMm: 4, validTemperatureDays: 450, validPrecipitationDays: 450 }], plantingMonthPrecipitation: { month: 11, medianTotalMm: 124, validYears: 15, expectedYears: 15, coveragePct: 100 }, historicalPrecipitationByMonth: [{ month: 11, medianTotalMm: 124, validYears: 15, expectedYears: 15, coveragePct: 100 }], waterContext: { month: 11, imergMedianTotalMm: 130, medianRainDays: 12, rootZoneWetnessMedian: 0.64, validImergYears: 15, expectedYears: 15, imergCoveragePct: 100, rootZoneCoveragePct: 100 }, calendarDayContext: { month: 11, day: 14, tmeanMedianC: 25, precipMedianMm: 4, imergPrecipMedianMm: 3.5, rootZoneWetnessMedian: 0.64, validYears: 15, expectedYears: 15 } }, provenance: { sourceUrl: 'https://example.test/nasa', period: { start: '20110101', end: '20251231' }, fetchedAt: '2026-11-12T00:00:00.000Z', coveragePct: { T2M: 100, PRECTOTCORR: 100 }, missingDays: [] }, warnings: [] };
@@ -30,41 +25,25 @@ test('redirects the retired farm-registration route to João', async ({ page }) 
   await expect(page.getByRole('heading', { name: 'Converse com o João sobre sua fazenda' })).toBeVisible();
 });
 
-test('keeps coordinate entry available when the map is unavailable', async ({ page }) => {
-  await page.route('**/api/climate*', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(climateOk) }));
-  await page.goto('/explore');
-  await openMoreOptions(page);
-  await page.getByRole('button', { name: 'Rio Verde (GO), zona rural' }).click();
-  const canvas = page.locator('.atlas-map.leaflet-container');
-  if (await canvas.count()) {
-    await canvas.click({ position: { x: 240, y: 150 } });
-    await expect(page.getByLabel('Latitude')).not.toHaveValue('');
-    await expect(page.getByLabel('Longitude')).not.toHaveValue('');
-  } else {
-    await expect(page.getByRole('status').filter({ hasText: 'Mapa interativo indisponível neste navegador' })).toBeVisible();
-    await page.getByLabel('Latitude').fill('5.6037');
-    await page.getByLabel('Longitude').fill('-0.187');
-    await page.getByRole('button', { name: 'Ir ao ponto' }).click();
-    await expect(page.getByRole('list', { name: 'Chuva e temperatura típicas por mês' })).toBeVisible();
-  }
+test('accepts typed coordinates in the chat without the map or device location', async ({ page }) => {
+  await page.goto('/farm');
+  await page.getByRole('button', { name: 'Não, prefiro digitar' }).click();
+  await page.getByLabel('Sua mensagem').fill('5.6037, -0.187');
+  await page.getByRole('button', { name: 'Enviar' }).click();
+  await expect(page.getByText('2/5 · Suas culturas')).toBeVisible({ timeout: 15_000 });
 });
 
-test('shows the NASA soil-moisture layer with its date and draws an exploratory area', async ({ page }) => {
+test('shows the NASA soil-moisture layer with its date on the farm panel', async ({ page }) => {
   await page.route('**/api/climate*', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(climateOk) }));
-  await page.goto('/explore');
+  await page.addInitScript((farm) => window.localStorage.setItem('field-shift:farm', JSON.stringify(farm)), { id: 0, name: 'Fazenda em Rio Verde', placeLabel: 'Rio Verde (GO)', input: draft().data, createdAt: '', updatedAt: '' });
+  await page.goto('/farm');
+  await expect(page.getByRole('heading', { name: 'Fazenda em Rio Verde', level: 1 })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('heading', { name: 'Agora e próximos dias' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Histórico e contexto do lugar' })).toBeVisible();
   const soilLayer = page.getByRole('button', { name: 'Umidade do solo', exact: true });
   await soilLayer.click();
   await expect(soilLayer).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText(/Umidade do solo \(zona radicular\) em .* · NASA SMAP/)).toBeVisible();
-  const canvas = page.locator('.atlas-map.leaflet-container');
-  await expect(canvas).toBeVisible();
-  await openMoreOptions(page);
-  await page.getByRole('button', { name: 'Desenhar área exploratória' }).click();
-  await canvas.click({ position: { x: 220, y: 150 } });
-  await canvas.click({ position: { x: 260, y: 190 } });
-  await canvas.click({ position: { x: 190, y: 205 } });
-  await page.getByRole('button', { name: 'Encerrar área' }).click();
-  await expect(page.getByText(/não confirma propriedade/)).toBeVisible();
+  await expect(page.getByText(/Umidade do solo \(zona radicular\) em .* · NASA SMAP/).first()).toBeVisible();
 });
 
 test('opens and closes a consistent mobile menu', async ({ page }) => {
@@ -95,40 +74,27 @@ test('persists a real English language selection for landing and methodology', a
   await expect(page.getByRole('heading', { name: 'Method and limits' })).toBeVisible();
 });
 
-test('selects Brazil, Ghana, and India examples globally and updates the coordinates and climate HUD', async ({ page }) => {
-  await page.route('**/api/climate*', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(climateOk) }));
-  await page.goto('/explore');
-  await openMoreOptions(page);
-  await page.getByRole('button', { name: 'Rio Verde (GO), zona rural' }).click();
-  await expect(page.getByLabel('Latitude')).toHaveValue('-17.9');
-  await page.getByRole('button', { name: 'Acra, Gana' }).click();
-  await expect(page.getByLabel('Latitude')).toHaveValue('5.6037');
-  await page.getByRole('button', { name: 'Nova Délhi, Índia' }).click();
-  await expect(page.getByLabel('Longitude')).toHaveValue('77.209');
-  await expect(page.getByRole('list', { name: 'Chuva e temperatura típicas por mês' })).toBeVisible();
-  await expect(page.getByText('NASA POWER · 2011–2025 · mediana', { exact: true })).toBeVisible();
-  const dataPanel = page.locator('#explore-data-panel');
-  await expect(dataPanel.getByRole('heading', { name: 'Nova Délhi, Índia' })).toBeVisible();
-  await expect(dataPanel.getByRole('img', { name: 'Chuva e temperatura típicas por mês' })).toBeVisible();
-  await expect(dataPanel.getByText(/NASA POWER · 2011–2025 · mediana dos anos históricos/)).toBeVisible();
+test('switches the guided demo between Brazil, Ghana, and India locations', async ({ page }) => {
+  const bodies: Array<{ input: { location: { latitude: number } } }> = [];
+  await page.route('**/api/analyze', (route) => { bodies.push(route.request().postDataJSON()); return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ status: 'error', message: 'indisponível' }) }); });
+  await page.goto('/demo');
+  await expect.poll(() => bodies.at(-1)?.input.location.latitude).toBe(-17.798);
+  await page.getByRole('radio', { name: 'Gana · Acra' }).click();
+  await expect.poll(() => bodies.at(-1)?.input.location.latitude).toBe(5.6037);
+  await page.getByRole('radio', { name: 'Índia · Nova Délhi' }).click();
+  await expect.poll(() => bodies.at(-1)?.input.location.latitude).toBe(28.6139);
 });
 
-test('shows retryable NASA failure without a fabricated climate metric', async ({ page }) => {
-  let climateRequests = 0;
-  await page.route('**/api/climate*', (route) => {
-    climateRequests += 1;
-    return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ status: 'error', code: 'NASA_REQUEST_FAILED', message: 'NASA indisponível.' }) });
-  });
-  await page.goto('/explore');
-  await openMoreOptions(page);
-  await page.getByRole('button', { name: 'Acra, Gana' }).click();
-  const dataPanel = page.locator('#explore-data-panel');
-  await expect(dataPanel.getByText('NASA indisponível.', { exact: true })).toBeVisible();
-  const retry = dataPanel.getByRole('button', { name: 'Tentar novamente' });
-  const requestsBeforeRetry = climateRequests;
-  await retry.click();
-  await expect.poll(() => climateRequests).toBeGreaterThan(requestsBeforeRetry);
-  await expect(retry).toBeVisible();
+test('shows a retryable analysis failure in the guided demo without a fabricated metric', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/api/analyze', (route) => { requests += 1; return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ status: 'error', message: 'NASA indisponível.' }) }); });
+  await page.goto('/demo');
+  const alert = page.getByRole('alert').filter({ hasText: 'Não foi possível carregar a análise' });
+  await expect(alert).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/°C|mm/)).toHaveCount(0);
+  const before = requests;
+  await alert.getByRole('button', { name: 'Tentar novamente' }).click();
+  await expect.poll(() => requests).toBeGreaterThan(before);
 });
 
 test('renders the rotation timeline with evidence bands, month cursor, glossary and non-monthly tabs', async ({ page }) => {
@@ -167,7 +133,7 @@ test('renders the rotation timeline with evidence bands, month cursor, glossary 
   // Clicking a bar opens the scenario card with a link to the laboratory.
   await page.getByRole('button', { name: /^Cenário B: .*Abrir o cartão do cenário/ }).first().click();
   await expect(page.getByRole('tab', { name: 'Cenário', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('link', { name: 'Trocar cultura' })).toHaveAttribute('href', '/lab?from=results');
+  await expect(page.getByRole('link', { name: 'Trocar cultura' })).toHaveAttribute('href', '/results?mode=advanced&plano=ajustar');
   await expect(page.getByText('Ganha', { exact: true })).toBeVisible();
   await expect(page.getByText('Não sabemos', { exact: true })).toBeVisible();
   // Non-monthly tabs.
@@ -231,8 +197,10 @@ test('migrates a V1 draft on the farm timeline and preserves its data at 375px',
 test('edits a laboratory slot by keyboard without inventing a calendar', async ({ page }) => {
   await installDraft(page);
   await page.goto('/lab');
-  await expect(page.getByRole('heading', { name: 'Ajustar plano', level: 1 })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Voltar para a comparação' })).toBeVisible();
+  await expect(page).toHaveURL(/\/results\?plano=ajustar/);
+  const drawer = page.getByRole('dialog', { name: 'Ajustar plano' });
+  await expect(drawer.getByRole('heading', { name: 'Ajustar plano', level: 2 })).toBeVisible({ timeout: 30_000 });
+  await expect(drawer.getByRole('button', { name: 'Fechar ajuste do plano' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Evidências ·/ })).toBeVisible();
   await page.getByText('Editar as 4 safras').first().click();
   const choose = page.getByRole('button', { name: 'Trocar cultura' }).nth(1);
@@ -251,6 +219,10 @@ test('edits a laboratory slot by keyboard without inventing a calendar', async (
   await expect(page.getByRole('status').filter({ hasText: 'Última alteração desfeita.' })).toBeVisible();
   await expect(page.locator('.field-slot-updated')).toHaveCount(0);
   await expect(page.getByLabel('Três cenários para ajustar').getByRole('tabpanel')).toHaveCount(3);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Ajustar plano' })).toHaveCount(0);
+  await expect(page).not.toHaveURL(/plano=ajustar/);
+  await expect(page.getByRole('heading', { name: 'Comparação de estratégias', level: 1 })).toBeVisible();
 });
 
 test('blocks overlapping timeline dates and allows another crop entry', async ({ page }) => {
@@ -304,9 +276,9 @@ test('keeps the core farm, laboratory, and results flow in English', async ({ pa
   await expect(page.getByRole('heading', { name: 'Recent crop history' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save and see the comparison' })).toBeVisible();
   await page.goto('/lab');
-  await expect(page.getByRole('heading', { name: 'Adjust plan', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Adjust plan', level: 2 })).toBeVisible();
   await expect(page.getByText('Crops accepted for alternatives')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Save and return to the comparison' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save and return to the comparison' })).toBeVisible();
   await page.goto('/results?mode=advanced');
   await expect(page.getByRole('heading', { name: 'Strategy comparison' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Rotation over the next 2 years, month by month' })).toBeVisible();

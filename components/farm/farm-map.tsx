@@ -14,6 +14,7 @@ import { FarmWeatherFx, describeNow, parseSim } from '@/components/atlas/farm-we
 import { PixelClimateHud, PixelClimateStrip } from '@/components/atlas/pixel-climate-hud';
 import { DrawToolbar, type Climate } from '@/components/atlas/location-explorer';
 import type { AtlasPoint, AtlasPolygon, MapLayers } from '@/lib/atlas';
+import { ui } from '@/lib/ui-text';
 
 type HudState = { kind: 'idle' } | { kind: 'loading' } | { kind: 'ready'; data: Climate } | { kind: 'error'; message: string };
 const MAP_HEIGHT = 'h-[30rem] sm:h-[34rem] lg:h-[40rem]';
@@ -49,7 +50,7 @@ export function FarmMap({ point, polygon: savedPolygon, polygonOrigin, onSavePol
     const ok = await onSavePolygon(polygon).catch(() => false);
     if (ok) { setSaving({ kind: 'saved' }); setEdited(true); return; }
     setPolygon(polygonBeforeDrawing.current);
-    setSaving({ kind: 'error', message: en ? 'Could not save the perimeter. Try again.' : 'Não foi possível salvar o perímetro. Tente de novo.' });
+    setSaving({ kind: 'error', message: ui('farmMap.couldNotSaveThePerimeterTry', en) });
   };
 
   // Frame the farm perimeter once the map is ready.
@@ -69,7 +70,7 @@ export function FarmMap({ point, polygon: savedPolygon, polygonOrigin, onSavePol
     <ClientOnly fallback={placeholder}>
       <div className={`relative ${MAP_HEIGHT} [&_.atlas-map]:h-full [&_.atlas-map-frame]:h-full [&_.atlas-map-frame]:min-h-0`}>
         <WorldMap drawingPolygon={drawing} layers={layers} onDrawFinish={() => void finishDrawing()} onMapReady={setMap} onPointChange={() => undefined} onPolygonChange={setPolygon} point={point} pointZoom={14} polygon={polygon} />
-        <MapOverlay chips={false} compactCaption coordinates={coordinateLabel(point)} layers={layers} name={point.label ?? (en ? 'Point on the map' : 'Ponto no mapa')} onToggle={(layer) => setLayers((current) => ({ ...current, [layer]: !current[layer] }))} />
+        <MapOverlay chips={false} compactCaption coordinates={coordinateLabel(point)} layers={layers} name={point.label ?? (ui('locationExplorer.pointOnTheMap', en))} onToggle={(layer) => setLayers((current) => ({ ...current, [layer]: !current[layer] }))} />
         <FarmWeatherFx chip={false} drawing={drawing} en={en} live={live} map={map} onDraw={startDrawing} point={point} polygon={polygon} sim={fxSim} />
         {drawing ? <DrawToolbar count={polygon.length} en={en} onCancel={cancelDrawing} onFinish={() => void finishDrawing()} onUndo={() => setPolygon((current) => current.slice(0, -1))} /> : <PixelClimateHud en={en} layout="split" onRetry={onRetryClimate ?? (() => undefined)} state={climate} />}
       </div>
@@ -78,12 +79,12 @@ export function FarmMap({ point, polygon: savedPolygon, polygonOrigin, onSavePol
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-700 bg-slate-900 p-3">
       <div className="flex flex-wrap items-center gap-3">
       {drawing
-        ? <p className="text-sm text-lime-100" role="status">{en ? `Click the map to add vertices (${polygon.length}). Finish after at least 3.` : `Clique no mapa para adicionar vértices (${polygon.length}). Conclua após pelo menos 3.`}</p>
-        : <Button disabled={saving.kind === 'saving'} onClick={startDrawing} type="button" variant="secondary"><Pentagon aria-hidden="true" className="mr-2" size={16} />{hasSaved ? (en ? 'Edit perimeter' : 'Editar perímetro') : (en ? 'Draw perimeter' : 'Desenhar perímetro')}</Button>}
-      {isExample ? <p className="text-xs text-amber-300" role="status">{en ? 'Example perimeter — draw yours' : 'Perímetro de exemplo — desenhe o seu'}</p> : null}
-      {suggested ? <p className="text-xs text-lime-100" role="status">{en ? 'Suggested area · tap Edit perimeter to adjust' : 'Área sugerida · toque em Editar perímetro para ajustar'}</p> : null}
-      {saving.kind === 'saving' ? <p className="text-sm text-slate-300" role="status">{en ? 'Saving…' : 'Salvando…'}</p> : null}
-      {saving.kind === 'saved' ? <p className="text-sm text-lime-200" role="status">{en ? 'Perimeter saved.' : 'Perímetro salvo.'}</p> : null}
+        ? <p className="text-sm text-lime-100" role="status">{ui('farmMap.clickTheMapToAddVertices', en, [polygon.length])}</p>
+        : <Button disabled={saving.kind === 'saving'} onClick={startDrawing} type="button" variant="secondary"><Pentagon aria-hidden="true" className="mr-2" size={16} />{hasSaved ? (ui('farmMap.editPerimeter', en)) : (ui('farmMap.drawPerimeter', en))}</Button>}
+      {isExample ? <p className="text-xs text-amber-300" role="status">{ui('farmWeatherFx.examplePerimeterDrawYours', en)}</p> : null}
+      {suggested ? <p className="text-xs text-lime-100" role="status">{ui('farmMap.suggestedAreaTapEditPerimeterTo', en)}</p> : null}
+      {saving.kind === 'saving' ? <p className="text-sm text-slate-300" role="status">{ui('farmMap.saving', en)}</p> : null}
+      {saving.kind === 'saved' ? <p className="text-sm text-lime-200" role="status">{ui('farmMap.perimeterSaved', en)}</p> : null}
       {saving.kind === 'error' ? <p className="text-sm text-amber-100" role="alert">{saving.message}</p> : null}
       </div>
       {drawing ? null : <div className="flex flex-wrap items-center gap-3">

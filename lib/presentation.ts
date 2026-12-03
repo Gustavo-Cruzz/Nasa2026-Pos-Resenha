@@ -2,6 +2,7 @@ import { p0Crops } from '@/lib/evidence-coverage';
 import { cropAliases, cropById, crops } from '@/lib/catalog';
 import type { Explanation, PriorityAlignment, QualitativeIndicator, Rotation } from '@/lib/engine/types';
 import type { Locale } from '@/lib/i18n';
+import { ui } from '@/lib/ui-text';
 
 const normalizeCropName = (value: string) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/\s+/g, ' ');
 
@@ -140,7 +141,7 @@ const MISSING_LABELS: Record<string, { pt: string; en: string }> = {
 /** Plain-language label for a raw missing-data key; never exposes the key itself to the farmer. */
 export function missingLabel(id: string, locale: Locale): string {
   const label = MISSING_LABELS[id];
-  return label ? (locale === 'en' ? label.en : label['pt']) : (locale === 'en' ? 'additional evidence' : 'evidência adicional');
+  return label ? (locale === 'en' ? label.en : label['pt']) : (ui('resultsDetails.additionalEvidence', locale === 'en'));
 }
 
 const SOIL_DETAIL_EN: Array<[string, string]> = [

@@ -12,6 +12,7 @@ import { explainPlace, type JoaoLine } from '@/lib/explain/joao';
 import { familyLabel, formatYearMonth, rotationRead } from '@/lib/farm/rotation';
 import { monthName, monthRangeShort, monthlyRainSeries, periodText, rainNext7, rainWeekSentence } from '@/lib/farm/insights';
 import { cropDisplayName } from '@/lib/presentation';
+import { ui } from '@/lib/ui-text';
 
 const STRENGTH = { 'pt-BR': { weak: 'fraco', moderate: 'moderado', strong: 'forte', very_strong: 'muito forte' }, en: { weak: 'weak', moderate: 'moderate', strong: 'strong', very_strong: 'very strong' } } as const;
 
@@ -23,7 +24,7 @@ const STRENGTH = { 'pt-BR': { weak: 'fraco', moderate: 'moderado', strong: 'fort
 export function useFarmInsights({ farm, point, climate }: Pick<FarmLayoutProps, 'farm' | 'point' | 'climate'>): FarmInsights {
   const { locale } = useLocale();
   const en = locale === 'en';
-  const lang = en ? 'en' : 'pt-BR';
+  const lang = (en ? 'en' : 'pt-BR');
   const { forecast, enso, regional } = useExtras();
   const live = useLiveWeather(point);
   const { input } = farm;
@@ -38,7 +39,7 @@ export function useFarmInsights({ farm, point, climate }: Pick<FarmLayoutProps, 
     const pt = (ptText: string, enText: string) => (en ? enText : ptText);
     const climateLoading = climate.kind === 'loading';
     const unknownLine = pt('Não tenho esse dado para o seu lugar agora.', 'I do not have this data for your place right now.');
-    const num = (value: number, digits = 0) => value.toLocaleString(en ? 'en-US' : 'pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    const num = (value: number, digits = 0) => value.toLocaleString((en ? 'en-US' : 'pt-BR'), { minimumFractionDigits: digits, maximumFractionDigits: digits });
     const toneOf = (line: JoaoLine | undefined, fallback: InsightTone): InsightTone => line?.tone ?? fallback;
     const summary = climate.kind === 'ready' ? climate.data.climateSummary : null;
 

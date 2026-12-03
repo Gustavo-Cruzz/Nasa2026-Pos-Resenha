@@ -1,6 +1,7 @@
 import type { AnalysisResult, PriorityAlignment, Rotation } from '@/lib/engine/types';
 import { missingLabel } from '@/lib/presentation';
 import { AXIS_LABELS, type TradeoffAxis } from '@/lib/engine/tradeoffs';
+import { ui } from '@/lib/ui-text';
 
 /**
  * Pure view-model for the decision-first /results cards. Everything is derived from the engine output
@@ -44,7 +45,7 @@ export function buildCardDelta(base: Rotation | undefined, scenario: Rotation): 
 export function buildCardHonesty(scenario: Rotation, locale: CardLocale): CardHonesty {
   const en = locale === 'en';
   const cells = scenario.tradeoffs?.cells ?? [];
-  const lang = en ? 'en' : 'pt';
+  const lang = (en ? 'en' : 'pt');
   const know = cells.filter((cell) => cell.level !== 'unknown').map((cell) => `${AXIS_LABELS[cell.axis][lang]}: ${en ? cell.summaryEn : cell.summary}`);
   const missing = dedupe([...cells.flatMap((cell) => cell.missing), ...scenario.missingData].map((id) => humanizeMissing(id, locale)));
   const validate = cells.filter((cell) => cell.level === 'unknown' || cell.level === 'worse').map((cell) => AXIS_LABELS[cell.axis][lang]);

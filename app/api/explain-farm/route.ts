@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { farmExplanationSystemPrompt, fallbackFarmExplanation, farmExplanationContextSchema, farmExplanationSchema } from '@/lib/gemini/farm-explanation';
+import { ui } from '@/lib/ui-text';
 
 const MODEL = 'gemini-3.5-flash-lite';
 const requestSchema = z.object({ context: farmExplanationContextSchema, locale: z.enum(['en', 'pt-BR']).default('en') });
@@ -19,7 +20,7 @@ export async function POST(request: NextRequest) {
   const en = locale === 'en';
   const fallback = fallbackFarmExplanation(parsed.data.context, locale);
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return NextResponse.json({ ...fallback, origin: 'fallback', warning: en ? 'GEMINI_API_KEY is not configured.' : 'GEMINI_API_KEY não configurada.' });
+  if (!apiKey) return NextResponse.json({ ...fallback, origin: 'fallback', warning: ui('route.geminiApiKeyIsNotConfigured', en) });
   try {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey }, signal: AbortSignal.timeout(12_000),
@@ -33,6 +34,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ...explanation, origin: 'gemini', model: MODEL });
   } catch (error) {
     console.error('Farm explanation unavailable:', error instanceof Error ? error.message : 'unknown error');
-    return NextResponse.json({ ...fallback, origin: 'fallback', warning: en ? 'The automatic explanation is temporarily unavailable.' : 'A explicação automática está temporariamente indisponível.' });
+    return NextResponse.json({ ...fallback, origin: 'fallback', warning: ui('route.theAutomaticExplanationIsTemporarilyUnav', en) });
   }
 }

@@ -1,8 +1,9 @@
 'use client';
 
 import { useLocale } from '@/components/locale-provider';
+import { ui } from '@/lib/ui-text';
 
 export function RegisterHeading() {
   const { locale } = useLocale();
-  return <h1 className="page-title mb-4 font-bold">{locale === 'en' ? 'Talk with João about your farm' : 'Converse com o João sobre sua fazenda'}</h1>;
+  return <h1 className="page-title mb-4 font-bold">{ui('registerHeading.talkWithJoaoAboutYourFarm', locale === 'en')}</h1>;
 }

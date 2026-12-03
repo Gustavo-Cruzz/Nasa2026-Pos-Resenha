@@ -22,7 +22,7 @@ test('embeds Future Farm Stories in the simple A/B/C comparison and walks the fo
   await expect(page.getByTestId('farm-scene')).toHaveAttribute('aria-label', /milho e feijão-caupi/i);
   await expect(page.getByTestId('farm-scene')).toHaveAttribute('data-scene-kind', 'composed');
   await expect(page.getByTestId('scene-legend-item')).toHaveCount(2);
-  await expect(page.getByTestId('farm-scene-disclaimer')).toHaveText('Visualização ilustrativa da configuração de culturas; não representa produtividade ou condição real do campo.');
+  await expect(page.getByTestId('farm-scene-disclaimer-footer')).toHaveText('Visualização ilustrativa da configuração de culturas; não representa produtividade ou condição real do campo.');
   await page.getByRole('button', { name: 'Próximo ciclo' }).click();
   await expect(steps.getByRole('button', { name: /Ciclo 2/ })).toHaveAttribute('aria-current', 'step');
   await expect(page.locator('.ffs-plant[data-crop="soybean"]').first()).toBeAttached();
@@ -38,7 +38,7 @@ test('embeds Future Farm Stories in the simple A/B/C comparison and walks the fo
   await expect(page.getByRole('navigation', { name: 'Ciclos do cenário B' }).getByRole('button')).toHaveCount(5); // prev + 3 real stages + next
   await page.getByRole('button', { name: 'Pausar animação' }).click();
   await expect(page.getByTestId('farm-scene')).toHaveAttribute('data-animate', 'false');
-  await expect(page.getByRole('tabpanel').getByRole('link', { name: 'Ajustar plano' }).first()).toHaveAttribute('href', '/lab?from=results');
+  await expect(page.getByRole('tabpanel').getByRole('link', { name: 'Ajustar plano' }).first()).toHaveAttribute('href', '/results?plano=ajustar');
   await page.getByRole('tab', { name: /Comparação avançada/ }).click();
   await expect(page.getByRole('heading', { name: /Linha do tempo · plantio em/ })).toBeVisible();
 });

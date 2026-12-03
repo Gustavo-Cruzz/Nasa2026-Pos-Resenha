@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type * as Leaflet from 'leaflet';
 import type { AtlasPolygon } from '@/lib/atlas';
 import type { LiveState } from '@/components/atlas/use-live-weather';
+import { ui } from '@/lib/ui-text';
 
 type FxKind = 'rain' | 'wind' | 'heat' | 'cloud' | 'calm';
 type FxSim = 'auto' | FxKind;
@@ -45,7 +46,7 @@ const inside = (x: number, y: number, pts: [number, number][]) => { let c = fals
 const CARD_PT = ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO']; const CARD_EN = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const cardinal = (deg: number, en: boolean) => (en ? CARD_EN : CARD_PT)[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
 
-const FX_LABELS = (en: boolean) => ({ rain: en ? 'raining' : 'chovendo', wind: en ? 'windy' : 'ventando', heat: en ? 'hot' : 'calor', cloud: en ? 'cloudy' : 'nublado', calm: en ? 'calm' : 'tempo calmo' }) as const;
+const FX_LABELS = (en: boolean) => ({ rain: ui('farmWeatherFx.raining', en), wind: ui('farmWeatherFx.windy', en), heat: ui('farmWeatherFx.hot', en), cloud: ui('farmWeatherFx.cloudy', en), calm: ui('farmWeatherFx.calm', en) }) as const;
 
 /** The "Now at the farm" line (text + source), or null while there is no weather and no simulation. */
 export function describeNow(live: LiveState, sim: FxSim, en: boolean): { text: string; source: string } | null {
@@ -54,8 +55,8 @@ export function describeNow(live: LiveState, sim: FxSim, en: boolean): { text: s
   if (!kind) return null;
   const num = (v: number | null | undefined, digits: number, unit: string) => v === null || v === undefined ? 'N/D' : `${en ? v.toFixed(digits) : v.toFixed(digits).replace('.', ',')} ${unit}`;
   const detail = kind === 'calm' ? '' : kind === 'rain' ? ` · ${num(weather?.precipitationMm, 1, 'mm')}` : kind === 'wind' ? ` · ${num(weather?.windKmh, 0, 'km/h')}${weather?.windDirectionDeg != null ? ` ${cardinal(weather.windDirectionDeg, en)}` : ''}` : kind === 'heat' ? ` · ${num(weather?.temperatureC, 0, '°C')}` : ` · ${num(weather?.cloudPct, 0, '%')}`;
-  const text = `${sim !== 'auto' ? (en ? '[sim] ' : '[sim.] ') : ''}${en ? 'Now at the farm: ' : 'Agora na fazenda: '}${FX_LABELS(en)[kind]}${detail}`;
-  const source = `${sim !== 'auto' ? (en ? 'Prototype simulation' : 'Simulação do protótipo') : 'Open-Meteo'} · ${en ? 'context only' : 'só contexto'}`;
+  const text = `${sim !== 'auto' ? (ui('farmWeatherFx.sim', en)) : ''}${ui('farmWeatherFx.nowAtTheFarm', en)}${FX_LABELS(en)[kind]}${detail}`;
+  const source = `${sim !== 'auto' ? (ui('farmWeatherFx.prototypeSimulation', en)) : 'Open-Meteo'} · ${ui('farmWeatherFx.contextOnly', en)}`;
   return { text, source };
 }
 
@@ -112,7 +113,7 @@ export function FarmWeatherFx({ map, polygon, point, live, sim, drawing, onDraw,
     {chip && (kind || isExample) ? <div className="fx-chip hud-card hud-card-sm px-2 py-1.5 text-[10px] leading-snug text-slate-200">
       {now ? <p className="text-[11px] font-bold text-lime-300">{now.text}</p> : null}
       {now ? <p className="text-slate-400">{now.source}</p> : null}
-      {isExample ? <p className="mt-0.5 text-amber-300">{en ? 'Example perimeter — draw yours' : 'Perímetro de exemplo — desenhe o seu'} <button className="hud-btn pointer-events-auto ml-1 px-1.5 py-0.5 text-[10px] font-bold" onClick={onDraw} type="button">{en ? 'Draw' : 'Desenhar'}</button></p> : null}
+      {isExample ? <p className="mt-0.5 text-amber-300">{ui('farmWeatherFx.examplePerimeterDrawYours', en)} <button className="hud-btn pointer-events-auto ml-1 px-1.5 py-0.5 text-[10px] font-bold" onClick={onDraw} type="button">{ui('farmWeatherFx.draw', en)}</button></p> : null}
     </div> : null}
   </div>;
 }

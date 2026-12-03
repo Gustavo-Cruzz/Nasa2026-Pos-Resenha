@@ -5,6 +5,7 @@ import type * as Leaflet from 'leaflet';
 import { IMERG_GIBS_TILE_URL, latestNrtDate, MODIS_GIBS_TILE_URL, SMAP_GIBS_TILE_URL, type AtlasPoint, type AtlasPolygon, type MapLayers } from '@/lib/atlas';
 import { labelsTileUrl, satelliteAttribution, satelliteTileUrl } from '@/lib/atlas-map-style';
 import { useLocale } from '@/components/locale-provider';
+import { ui } from '@/lib/ui-text';
 
 type WorldMapProps = { point: AtlasPoint | null; onPointChange: (point: AtlasPoint) => void; polygon: AtlasPolygon; drawingPolygon: boolean; onPolygonChange: (polygon: AtlasPolygon) => void; layers: MapLayers; onDrawFinish?: () => void; onMapReady?: (map: Leaflet.Map | null) => void; pointZoom?: number };
 
@@ -67,7 +68,7 @@ export function WorldMap({ point, onPointChange, polygon, drawingPolygon, onPoly
       map.current = instance;
       onMapReadyRef.current?.(instance);
       setReady(true);
-    }).catch((error: unknown) => setMapError(error instanceof Error ? error.message : en ? 'Could not start the map.' : 'Não foi possível iniciar o mapa.'));
+    }).catch((error: unknown) => setMapError(error instanceof Error ? error.message : ui('worldMap.couldNotStartTheMap', en)));
     return () => { disposed = true; onMapReadyRef.current?.(null); map.current?.remove(); map.current = null; marker.current = null; tileLayers.current = {}; areaLayer.current = null; setReady(false); };
   }, [en]);
 
@@ -114,5 +115,5 @@ export function WorldMap({ point, onPointChange, polygon, drawingPolygon, onPoly
     });
   }, [polygon, ready, drawingPolygon]);
 
-  return <div className={`atlas-map-frame ${mapError ? 'atlas-map-frame-error' : ''}`}><div className="atlas-map" ref={container} aria-label={drawingPolygon ? (en ? 'Interactive map in area drawing mode; click to add vertices' : 'Mapa interativo em modo de desenho de área; clique para adicionar vértices') : (en ? 'Interactive satellite map; drag, zoom, and click to choose the farm location' : 'Mapa de satélite interativo; arraste, aproxime e clique para escolher a localização da fazenda')} />{mapError ? <p className="atlas-map-error" role="status">{en ? 'Interactive map unavailable in this browser. Use latitude and longitude below.' : 'Mapa interativo indisponível neste navegador. Use latitude e longitude abaixo.'}</p> : null}</div>;
+  return <div className={`atlas-map-frame ${mapError ? 'atlas-map-frame-error' : ''}`}><div className="atlas-map" ref={container} aria-label={drawingPolygon ? (ui('worldMap.interactiveMapInAreaDrawingMode', en)) : (ui('worldMap.interactiveSatelliteMapDragZoomAnd', en))} />{mapError ? <p className="atlas-map-error" role="status">{ui('worldMap.interactiveMapUnavailableInThisBrowser', en)}</p> : null}</div>;
 }

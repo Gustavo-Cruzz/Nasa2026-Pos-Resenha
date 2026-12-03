@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { useLocale } from '@/components/locale-provider';
+import { ui } from '@/lib/ui-text';
 
 type Vec = [number, number, number];
 
@@ -43,7 +44,7 @@ export default function EstacaViewer() {
         const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
         renderer.setClearColor(0x000000, 0);
-        renderer.domElement.setAttribute('aria-label', en ? 'Plantaê stake 3D model' : 'Modelo 3D da estaca Plantaê');
+        renderer.domElement.setAttribute('aria-label', ui('estacaViewer.plantaeStake3dModel', en));
         host.append(renderer.domElement);
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(36, 1, 0.01, 10);
@@ -130,22 +131,22 @@ export default function EstacaViewer() {
 
   const ready = state === 'ready';
   const choose = (value: boolean) => { setExpandedState(value); apiRef.current?.setExpanded(value); };
-  const status = state === 'ready' ? 'V6 · 3D INTERATIVO' : state === 'error' ? (en ? 'V6 · IMAGE' : 'V6 · IMAGEM') : (en ? 'LOADING 3D' : 'CARREGANDO 3D');
+  const status = state === 'ready' ? 'V6 · 3D INTERATIVO' : state === 'error' ? (ui('estacaViewer.v6Image', en)) : (ui('estacaViewer.loading3d', en));
   const toggle = (active: boolean) => `rounded-md px-3 py-2 text-sm font-bold transition disabled:cursor-wait disabled:opacity-50 ${active ? 'bg-[#203526] text-[#edf4e3]' : 'text-[#314431]'}`;
-  return <figure aria-label={en ? 'Stake V6 explorer' : 'Explorador da estaca V6'} className="relative m-0 overflow-hidden rounded-2xl border border-[#879c80] bg-[#e1ead7] text-[#253728]">
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-3 px-5 py-4"><b>{en ? 'Plantaê stake' : 'Estaca Plantaê'}</b><span className="text-[0.66rem] font-bold tracking-[0.12em]">{status}</span></div>
+  return <figure aria-label={ui('estacaViewer.stakeV6Explorer', en)} className="relative m-0 overflow-hidden rounded-2xl border border-[#879c80] bg-[#e1ead7] text-[#253728]">
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-3 px-5 py-4"><b>{ui('estacaViewer.plantaeStake', en)}</b><span className="text-[0.66rem] font-bold tracking-[0.12em]">{status}</span></div>
     <div className="relative h-[clamp(340px,42vw,465px)] bg-[radial-gradient(ellipse_at_50%_48%,#f1f5e8,#c6d7bc_79%)]">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {ready ? null : <img src="/estaca/estaca.png" alt={en ? 'Render of stake V6 with solar panel and rain sensor' : 'Render da estaca V6 com painel solar e sensor de chuva'} className="absolute inset-x-0 bottom-1 top-9 m-auto h-[calc(100%-56px)] w-full object-contain mix-blend-multiply" />}
+      {ready ? null : <img src="/estaca/estaca.png" alt={ui('estacaViewer.renderOfStakeV6WithSolar', en)} className="absolute inset-x-0 bottom-1 top-9 m-auto h-[calc(100%-56px)] w-full object-contain mix-blend-multiply" />}
       <div ref={hostRef} className="absolute inset-0 [&_canvas]:block [&_canvas]:h-full [&_canvas]:w-full" />
     </div>
     <div className="flex items-center justify-center gap-2.5 px-3 py-2">
-      <div role="group" aria-label={en ? 'View mode' : 'Modo de visualização'} className="flex gap-1 rounded-lg bg-[#c8d5ba] p-1">
-        <button type="button" aria-pressed={!expanded} disabled={!ready} onClick={() => choose(false)} className={toggle(!expanded)}>{en ? 'Assemble' : 'Montar'}</button>
-        <button type="button" aria-pressed={expanded} disabled={!ready} onClick={() => choose(true)} className={toggle(expanded)}>{en ? 'Explode parts' : 'Expandir peças'}</button>
+      <div role="group" aria-label={ui('estacaViewer.viewMode', en)} className="flex gap-1 rounded-lg bg-[#c8d5ba] p-1">
+        <button type="button" aria-pressed={!expanded} disabled={!ready} onClick={() => choose(false)} className={toggle(!expanded)}>{ui('estacaViewer.assemble', en)}</button>
+        <button type="button" aria-pressed={expanded} disabled={!ready} onClick={() => choose(true)} className={toggle(expanded)}>{ui('estacaViewer.explodeParts', en)}</button>
       </div>
-      <button type="button" disabled={!ready} onClick={() => apiRef.current?.reset()} title={en ? 'Reset camera' : 'Restaurar câmera'} aria-label={en ? 'Reset camera' : 'Restaurar câmera'} className="rounded-md border border-[#9aae90] px-3 py-1.5 text-base text-[#314431] disabled:cursor-wait disabled:opacity-50">↺</button>
+      <button type="button" disabled={!ready} onClick={() => apiRef.current?.reset()} title={ui('estacaViewer.resetCamera', en)} aria-label={ui('estacaViewer.resetCamera', en)} className="rounded-md border border-[#9aae90] px-3 py-1.5 text-base text-[#314431] disabled:cursor-wait disabled:opacity-50">↺</button>
     </div>
-    <figcaption className="px-3 pb-3 text-center text-xs text-[#425846]">{state === 'error' ? (en ? 'The interactive model is unavailable in this browser. The stake render is shown above.' : 'O modelo interativo está indisponível neste navegador. O render da estaca está disponível acima.') : (en ? 'Drag to rotate · Use the wheel or pinch to zoom' : 'Arraste para girar · Use a roda ou a pinça para aproximar')}</figcaption>
+    <figcaption className="px-3 pb-3 text-center text-xs text-[#425846]">{state === 'error' ? (ui('estacaViewer.theInteractiveModelIsUnavailableIn', en)) : (ui('estacaViewer.dragToRotateUseTheWheel', en))}</figcaption>
   </figure>;
 }

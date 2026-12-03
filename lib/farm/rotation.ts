@@ -1,3 +1,5 @@
+import { ui } from '@/lib/ui-text';
+
 type Locale = 'pt-BR' | 'en';
 
 const FAMILIES: Record<string, { 'pt-BR': string; en: string }> = {
@@ -7,7 +9,7 @@ const FAMILIES: Record<string, { 'pt-BR': string; en: string }> = {
 
 /** A botanical family in plain words: legumes and grasses get their everyday name, any other family keeps its own. */
 export function familyLabel(family: string | undefined, locale: Locale): string {
-  if (!family) return locale === 'en' ? 'Unknown family' : 'Família desconhecida';
+  if (!family) return ui('rotation.unknownFamily', locale === 'en');
   return FAMILIES[family]?.[locale] ?? family;
 }
 
@@ -32,5 +34,5 @@ export function formatYearMonth(value: string, locale: Locale): string {
   const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(value);
   if (!match) return value;
   const month = MONTHS[locale][Number(match[2]) - 1];
-  return locale === 'en' ? `${month} ${match[1]}` : `${month}/${match[1]}`;
+  return ui('rotation.text', locale === 'en', [month, match[1]]);
 }

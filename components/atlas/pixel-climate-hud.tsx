@@ -3,6 +3,7 @@
 /** PROTOTYPE (variante D): pixel-art climate HUD laid over the map. Uses only data already loaded by LocationExplorer; null is shown as N/D. */
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import type { ClimateApiResponse } from '@/lib/atlas';
+import { ui } from '@/lib/ui-text';
 
 type Climate = Extract<ClimateApiResponse, { status: 'ok' }>;
 type HudClimateState = { kind: 'idle' } | { kind: 'loading' } | { kind: 'ready'; data: Climate } | { kind: 'error'; message: string };
@@ -51,7 +52,7 @@ const fmt = (v: number | null, digits: number, en: boolean) => v === null ? 'N/D
 
 type HudData = { points: Month[]; period: string; currentMonth: number; names: readonly string[] };
 function useHudData(state: HudClimateState, en: boolean): HudData {
-  const names = NAMES[en ? 'en' : 'pt-BR'];
+  const names = NAMES[(en ? 'en' : 'pt-BR')];
   const currentMonth = new Date().getMonth() + 1;
   let points: Month[] = [];
   let period = '';
@@ -66,13 +67,13 @@ function useHudData(state: HudClimateState, en: boolean): HudData {
 
 function LoadingCard({ en, className }: { en: boolean; className: string }) {
   return <div className={`hud-card pointer-events-auto flex items-center gap-3 px-3 py-2 text-xs text-lime-200 ${className}`} role="status">
-    <span aria-hidden="true" className="hud-spinner" /><span className="hud-blink">{en ? 'Loading NASA data…' : 'Carregando dados da NASA…'}</span>
+    <span aria-hidden="true" className="hud-spinner" /><span className="hud-blink">{ui('pixelClimateHud.loadingNasaData', en)}</span>
   </div>;
 }
 function ErrorCard({ en, message, onRetry, className }: { en: boolean; message: string; onRetry: () => void; className: string }) {
   return <div className={`hud-card hud-card-err pointer-events-auto flex flex-wrap items-center gap-3 px-3 py-2 text-xs text-amber-100 ${className}`} role="alert">
     <AlertCircle aria-hidden="true" className="shrink-0" size={16} /><span className="min-w-0 flex-1">{message}</span>
-    <button className="hud-btn inline-flex items-center gap-1.5 px-2 py-1 font-bold" onClick={onRetry} type="button"><RefreshCw aria-hidden="true" size={12} />{en ? 'Retry' : 'Tentar novamente'}</button>
+    <button className="hud-btn inline-flex items-center gap-1.5 px-2 py-1 font-bold" onClick={onRetry} type="button"><RefreshCw aria-hidden="true" size={12} />{ui('pixelClimateHud.retry', en)}</button>
   </div>;
 }
 
@@ -83,7 +84,7 @@ function MonthChart({ data, en }: { data: HudData; en: boolean }) {
   const minT = Math.min(...temps); const maxT = Math.max(...temps);
   const SQUARES = 8;
   return <div className="hud-card px-2 pb-1.5 pt-2 sm:px-3">
-    <div className="flex items-end justify-between gap-[2px] sm:gap-1.5" role="list" aria-label={en ? 'Typical rain and temperature by month' : 'Chuva e temperatura típicas por mês'}>
+    <div className="flex items-end justify-between gap-[2px] sm:gap-1.5" role="list" aria-label={ui('monthlyChart.typicalRainAndTemperatureByMonth', en)}>
       {points.map((p, i) => {
         const filled = p.rainMm === null ? 0 : p.rainMm <= 0 ? 0 : Math.max(1, Math.round((p.rainMm / maxRain) * SQUARES));
         const tFrac = p.tempC === null || maxT === minT ? 0.5 : (p.tempC - minT) / (maxT - minT);
@@ -94,13 +95,13 @@ function MonthChart({ data, en }: { data: HudData; en: boolean }) {
             {Array.from({ length: SQUARES }, (_, s) => <span className={`hud-sq ${s < filled ? (current ? 'hud-sq-on-cur' : 'hud-sq-on') : 'hud-sq-off'}`} key={s} />)}
             {p.tempC !== null ? <span aria-hidden="true" className="hud-dot" style={{ bottom: `calc(${(tFrac * 100).toFixed(1)}% - 2px)` }} /> : null}
           </div>
-          <span className={`mt-1 text-[10px] font-bold leading-none ${current ? 'text-lime-300' : 'text-slate-400'}`}>{INITIALS[en ? 'en' : 'pt-BR'][i]}</span>
+          <span className={`mt-1 text-[10px] font-bold leading-none ${current ? 'text-lime-300' : 'text-slate-400'}`}>{INITIALS[(en ? 'en' : 'pt-BR')][i]}</span>
         </div>;
       })}
     </div>
     <p className="mt-1 flex flex-wrap items-center justify-between gap-x-3 text-[9px] leading-tight text-slate-400">
-      <span><i aria-hidden="true" className="hud-key bg-cyan-300" /> {en ? 'rain' : 'chuva'} <i aria-hidden="true" className="hud-key ml-1.5 bg-amber-300" /> {en ? 'temp.' : 'temp.'}</span>
-      <span>NASA POWER · {period} · {en ? 'median' : 'mediana'}</span>
+      <span><i aria-hidden="true" className="hud-key bg-cyan-300" /> {ui('pixelClimateHud.rain', en)} <i aria-hidden="true" className="hud-key ml-1.5 bg-amber-300" /> {ui('pixelClimateHud.temp', en)}</span>
+      <span>NASA POWER · {period} · {ui('pixelClimateHud.median', en)}</span>
     </p>
   </div>;
 }
@@ -126,14 +127,14 @@ export function PixelClimateHud({ state, en, onRetry, layout = 'overlay' }: { st
     {!split && (state.kind === 'loading' || state.kind === 'idle') ? <LoadingCard className="absolute bottom-6 left-3 right-3 sm:right-auto" en={en} /> : null}
     {!split && state.kind === 'error' ? <ErrorCard className="absolute bottom-6 left-3 right-3 sm:right-auto" en={en} message={state.message} onRetry={onRetry} /> : null}
     <div className="absolute right-3 top-3 flex flex-col items-end gap-2">
-      {now ? <div className="hud-card hud-month flex items-center gap-2 px-2.5 py-2" role="group" aria-label={en ? `Typical ${names[currentMonth - 1]}` : `Típico em ${names[currentMonth - 1]}`}>
+      {now ? <div className="hud-card hud-month flex items-center gap-2 px-2.5 py-2" role="group" aria-label={ui('pixelClimateHud.typical', en, [names[currentMonth - 1]])}>
         {now.rainMm !== null && now.rainMm >= WET_MM ? <RainScene /> : now.rainMm !== null ? <SunScene /> : <span aria-hidden="true" className="h-14 w-14" />}
         <Thermometer tempC={now.tempC} />
         <div className="text-[11px] leading-tight">
           <p className="font-bold uppercase text-lime-300">{names[currentMonth - 1]}</p>
           <p className="mt-1 text-base font-bold text-amber-300">{fmt(now.tempC, 1, en)}{now.tempC === null ? '' : ' °C'}</p>
           <p className="text-base font-bold text-cyan-300">{now.rainMm === null ? 'N/D' : `${Math.round(now.rainMm)} mm`}</p>
-          <p className="text-[10px] text-slate-400">{en ? 'typical' : 'típico'}</p>
+          <p className="text-[10px] text-slate-400">{ui('pixelClimateHud.typical2', en)}</p>
         </div>
       </div> : null}
     </div>

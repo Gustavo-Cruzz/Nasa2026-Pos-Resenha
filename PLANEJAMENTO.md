@@ -9,7 +9,8 @@ Este é o documento central de planejamento, contrato do produto e histórico de
 - Fontes dos lotes 1, 2, 3 e 4: usuário informou conferência no ChatGPT web; essa informação não equivale a revisão agronômica independente nem altera o estado original dos registros.
 - F32–F35: seguir o plano de N/D abaixo, um sprint por vez.
 - A versão de ciclos 2.2 é exploratória, depende de confirmação por slot e não autoriza usar estimativas para recomendações ou ZARC.
-- Última verificação registrada: lint, typecheck, build e 533 testes passaram em 2026-11-18; sem validação visual em navegador para a confirmação de contexto.
+- UX1 (2026-12-03): fluxo e usabilidade P0–P2 implementados; ver registro no Sprint log.
+- Última verificação registrada: lint, typecheck, build, 553 testes unitários e 27/27 E2E passaram em 2026-12-03.
 
 ## Plano para eliminar N/D — F29 a F35
 
@@ -388,6 +389,21 @@ export interface RotationResult {
 ## Histórico de execução
 
 # Sprint log
+
+## UX1 — Fluxo e usabilidade (revisão P0–P2)
+
+Status: complete — implementa a revisão de UX de 2026-12-03 (P0 a P2).
+
+Implemented (P0): o progresso do chat passou a ter 5 etapas derivadas de uma única lista (`PROGRESS_STAGES`), eliminando “6/4”; títulos de cenário não repetem mais “Cenário A. Cenário A —”; “Ajustar plano” mostra o município (rótulo salvo ou consulta IBGE reversa) em vez de coordenadas; `/results?demo=brasil` abre o exemplo de Rio Verde num navegador sem rascunho e o selo de demonstração só aparece quando o rascunho é o exemplo sem alterações; o exemplo pede confirmação antes de substituir um rascunho do produtor; Ajustes, Demo guiada, Estaca e Metodologia ficam acessíveis pelo rodapé e Ajustes também pelo menu móvel.
+
+Implemented (P1): a comparação começa com “Resumo em três linhas” por cenário (o que muda, principal cuidado, o que falta saber), derivado apenas do motor (`lib/engine/decision-summary.ts`); ausência de cuidado é mostrada como “nada registrado — não significa risco zero”, e planos vazios aparecem como N/D, não como iguais. Quando as culturas aceitas cobrem menos de duas famílias, ou B e C saem iguais a A, um aviso explica que falta entrada/evidência e leva a “Minhas culturas”; nenhuma cultura não aceita é inserida. Entradas duplicadas foram reduzidas: uma troca simples/avançada, um “Ajustar plano” por cenário. O painel da fazenda tem uma ação principal (“Comparar caminhos de rotação”) e separa “Agora e próximos dias” (Open-Meteo/NOAA, previsão) de “Histórico e contexto do lugar” (NASA POWER e dados do produtor). O chat não tem mais a tela de escolha texto/áudio: o microfone fica no campo; “Continuar” exige seleção e “Nenhuma destas” é explícito.
+
+Implemented (P2): o Laboratório saiu da navegação principal e virou a gaveta “Ajustar plano” sobre a comparação (`/results?plano=ajustar`, `<dialog>` nativo modal com foco preso, Esc/fechar devolvendo o foco; `/lab` redireciona para ela); “Salvar e voltar à comparação” fecha a gaveta e recalcula; “slot” e “culturas P0” foram trocados por safra/safrinha e “culturas do catálogo”. Salvar o histórico leva de volta à comparação. A Estaca saiu da home para `/estaca` (cartão curto na home). O `<html lang>` é `pt-BR` no servidor e o idioma salvo é aplicado pelo script de inicialização antes da hidratação. O idioma salvo é lido com `useSyncExternalStore` (servidor e hidratação usam pt-BR), eliminando o aviso de hidratação em inglês. Textos: o dicionário de cópia (`lib/i18n.ts`) recebeu os textos novos e todos os pares bilíngues inline (`en ? '…' : '…'`, `pick/t/copy(locale, pt, en)`, objetos e listas paralelos) migraram por codemod para `lib/ui-text.ts` (~1.570 chaves pt/en, acesso tipado `ui(chave, en, valores)`); restam fora apenas códigos de idioma/formatação, prompts do Gemini e tabelas por módulo já separadas por idioma. `tests/unit/ui-text.test.ts` impede a volta de pares inline.
+
+Evidence (2026-12-03): `npm run typecheck`, `npm run lint`, `npm run test` (553 unit tests, incl. `tests/unit/ux-flow.test.ts` e `tests/unit/ui-text.test.ts`) e `npm run build` passaram. Playwright em porta isolada (a 3000 estava ocupada por outro app local): 27/27; os 6 testes antigos de `/explore`, legenda da cena e status N/D foram reescritos para a jornada atual (`/farm`, demo guiada com nova tentativa, gaveta do plano). Inspeção visual em 390 px e 1440 px do chat completo, painel, comparação (demo e fazenda só-milho), ajuste do plano, home e estaca.
+
+Limitations / next: as chaves de `lib/ui-text.ts` foram geradas automaticamente (escopo do arquivo + palavras do texto em inglês) e podem ser renomeadas/agrupadas com calma; textos de dados do motor e do catálogo continuam nas fontes de dados; o motor ainda usa “slot” em alguns textos gerados; estados N/D com ação (F35) seguem pendentes.
+
 
 ## Jornada leiga F12 — entrada única, progresso e contato por áudio
 
