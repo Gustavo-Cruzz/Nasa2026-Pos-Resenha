@@ -12,7 +12,7 @@ Lote F31-3: 28 descrições radiculares aguardam revisão agronômica; 26 têm p
 
 Lote F31-4: 56 registros pendentes; 23 com Kc, 20 com fases e 13 sem valores. Divergência entre soma das fases e total informado: sorghum. Preservam contexto e não atualizam parâmetros de motor nem janelas 2.2.
 
-Dataset contextual: 17 culturas, 9 faixas (incluindo 1 condicionada à hipótese de colheita) e 8 sem ciclo terminal único. Marcos preservados em `contextualCycle.milestones` não contam como ciclo terminal. As referências ainda não são selecionadas pelo motor.
+Dataset contextual: 17 culturas, 9 faixas (incluindo 1 condicionada à hipótese de colheita) e 8 sem ciclo terminal único. Marcos preservados em `contextualCycle.milestones` não contam como ciclo terminal. Esse dataset histórico não é projetado automaticamente; o dataset separado de simulação 2.2 pode alimentar janelas exploratórias após confirmação do contexto por slot.
 
 | Campo | Registro verificado | Só não verificado | Sem registro |
 | --- | ---: | ---: | ---: |

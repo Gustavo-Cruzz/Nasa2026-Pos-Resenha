@@ -4,6 +4,7 @@ Este é o documento central de planejamento, contrato do produto e histórico de
 
 ## Situação atual e próximo trabalho
 
+- F29: inventário básico reproduzível implementado; o rastreamento em execução de todas as ocorrências de N/D e os demais critérios de fechamento continuam pendentes.
 - F30: confirmação de contexto e janelas exploratórias implementadas; falta validação completa dos critérios para consórcios, perenes e fluxo visual.
 - F31: lote 1 de FBN e palhada integrado como pesquisa pendente de revisão; 24 valores com fonte, 32 sem valor e 23 divergências de tipo no arquivo. Lote 2 integrado com 56 referências de temperatura e pH e lote 3 integrado com 28 descrições de raízes e lote 4 integrado com 56 registros de Kc e fases; revisão agronômica independente pendente.
 - Fontes dos lotes 1, 2, 3 e 4: usuário informou conferência no ChatGPT web; essa informação não equivale a revisão agronômica independente nem altera o estado original dos registros.
@@ -20,13 +21,15 @@ Data: 2026-11-17. Este documento planeja **preencher dados reais e verificáveis
 
 ## Linha de base e medição
 
-- Catálogo: 28 culturas × 8 campos centrais (`cycleDaysRange`, `idealTempC`, `viableTempC`, `soilPhRange`, `kcStages`, `residuePotential`, `nitrogenFixationPotential`, `rootingClass`) = 224 combinações. Nos arquivos atuais, 63 combinações têm pelo menos um registro verificado, não nulo e ativo: respectivamente 11, 6, 12, 12, 9, 8, 5 e 0 culturas. **Isto mede presença de fonte, não aplicabilidade universal da fonte nem disponibilidade de um parâmetro projetado no motor.**
+- Catálogo: 28 culturas × 8 campos centrais (`cycleDaysRange`, `idealTempC`, `viableTempC`, `soilPhRange`, `kcStages`, `residuePotential`, `nitrogenFixationPotential`, `rootingClass`) = 224 combinações. Na linha de base de 2026-11-17, 63 combinações tinham registro verificado, não nulo e ativo: respectivamente 11, 6, 12, 12, 9, 8, 5 e 0 culturas. O inventário reproduzível atual registra 72 combinações com registro de fonte, respectivamente 20, 6, 12, 12, 9, 8, 5 e 0; inclui uma faixa de ciclo condicionada à hipótese de colheita. Os lotes F31 pendentes de revisão são apresentados separadamente e não integram essa contagem. **Isto mede presença de fonte, não aplicabilidade universal da fonte nem disponibilidade de um parâmetro projetado no motor.**
 - NDVI: `data/ndvi-brazil/report.json` registra 5.556 disponíveis, 10 com cobertura insuficiente e 5 indisponíveis entre 5.571 municípios processados. Série municipal não representa cada fazenda.
 - Registrar para cada N/D: tela, indicador, local, cultura, safra, motivo estável, dado necessário, fonte candidata, responsável, estado da aquisição, resultado da validação e decisão final. Gerar relatório reproduzível a partir dos artefatos; acompanhar também quantos casos são falta de entrada, fonte, processamento, incompatibilidade de escopo ou não aplicáveis.
 
 ## Ordem de execução: um sprint por vez
 
 ### F29 — Inventário completo e regras de fechamento
+
+**Estado:** inventário básico implementado; critérios de rastreamento integral e fechamento ainda pendentes.
 
 1. Gerar matriz executável cultura × campo × contexto/cultivar × fonte/URL × verificação × valor projetado. Auditar cada rota que pode produzir N/D: catálogo, comparação A/B/C, laboratório, série climática, solo, relevo, NDVI, ZARC e exportação.
 2. Para cada campo, definir unidade, espécie/cultivar, sistema de cultivo, região, época, tipo de evidência, validade temporal e regra de seleção entre fontes conflitantes. Proibir a promoção automática de um estudo específico a regra nacional.
@@ -1703,6 +1706,17 @@ Implementado: `data/plantae_F31_lote4_kc_ciclos_28_culturas_2026-11-18.json` pre
 Evidências e verificações: o usuário informou conferência das fontes no ChatGPT web; isso não substitui a revisão agronômica independente. A soma das fases de sorgo (125 dias) difere do total impresso (130 dias), como já sinalizado no lote e agora no inventário. Lint, typecheck, build, 81 arquivos de teste / 540 testes e auditoria passaram; teste focado também confirmou a divergência após regeneração.
 
 Limitações / próximo passo: Kc depende de fase, clima, espécie e manejo; exemplos de fases não definem liberação do talhão. Revisar agronomicamente e resolver divergências antes de qualquer promoção futura.
+
+
+## Atualização — Situação F29–F35 e inventário
+
+Status: atualização documental concluída (2026-11-18).
+
+Implementado: distinguidos os 63 registros da linha de base histórica das 72 combinações com fonte do inventário atual; o resumo agora registra 540 testes e explicita que o inventário F29 não concluiu o rastreamento de todos os N/D. Corrigida a descrição gerada do uso do dataset histórico de ciclos e das janelas exploratórias 2.2 confirmadas por slot.
+
+Verificações: auditoria regenerada, lint, typecheck, build e 81 arquivos de testes / 540 testes passaram.
+
+Limitações / próximo passo: F30 e F31 continuam pendentes dos critérios descritos acima. Presença de fonte não estabelece aplicabilidade ao talhão nem substitui revisão agronômica.
 
 
 ## Apêndice histórico — gamificação e experiência
